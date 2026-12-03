@@ -12,3 +12,4 @@ Each extension is self-contained and opt-in. Orca-managed `@orca-managed-pi-exte
 | `model-agents.ts` | `/context [filter]` inspects the AGENTS files, skills and slash commands actually fed to the model, and swaps in a per-model `~/.pi/agent/model-agents/<provider>/<model>/AGENTS.md` for the active model. |
 | `model-picker-prices.ts` | Decorates the `/model` picker with per-million input/output prices, cache rates and a cost detail pane for every model. |
 | `prompt-history.ts` | `ctrl+r` cross-session prompt history: scans every saved transcript, filters by multiple terms, and inserts the chosen prompt into the editor. |
+| `omp-status-bar.ts` (+ `session-title.md`) | OMP-style editor/status bar with model, folder, branch, context usage and advisor icons, plus automatic 3–6 word session titles from the first prompt. |
