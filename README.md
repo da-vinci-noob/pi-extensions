@@ -14,3 +14,4 @@ Each extension is self-contained and opt-in. Orca-managed `@orca-managed-pi-exte
 | `prompt-history.ts` | `ctrl+r` cross-session prompt history: scans every saved transcript, filters by multiple terms, and inserts the chosen prompt into the editor. |
 | `omp-status-bar.ts` (+ `session-title.md`) | OMP-style editor/status bar with model, folder, branch, context usage and advisor icons, plus automatic 3–6 word session titles from the first prompt. |
 | `omp-advisor/` | Passive background reviewer: a chosen second model reviews completed turns or the final boundary, and only concrete findings are injected as severity-labelled advisories. |
+| `repo-flow/` | `/repo-flow [request]` maps the runtime components and traces one real execution path, writing `architecture.html` and `flow.html` with change markings against `HEAD`. |
