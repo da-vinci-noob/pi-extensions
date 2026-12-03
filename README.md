@@ -9,3 +9,4 @@ Each extension is self-contained and opt-in. Orca-managed `@orca-managed-pi-exte
 | Extension | What it is and what it does |
 | --------- | --------------------------- |
 | `extended-context.ts` | `/extended-context [on\|off\|status\|refresh]` raises the active model's context window to the full published input limit from models.dev instead of the pricing-tier cut-off, and reports the resulting compaction threshold. |
+| `model-agents.ts` | `/context [filter]` inspects the AGENTS files, skills and slash commands actually fed to the model, and swaps in a per-model `~/.pi/agent/model-agents/<provider>/<model>/AGENTS.md` for the active model. |
