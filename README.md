@@ -8,3 +8,4 @@ Each extension is self-contained and opt-in. Orca-managed `@orca-managed-pi-exte
 
 | Extension | What it is and what it does |
 | --------- | --------------------------- |
+| `extended-context.ts` | `/extended-context [on\|off\|status\|refresh]` raises the active model's context window to the full published input limit from models.dev instead of the pricing-tier cut-off, and reports the resulting compaction threshold. |
