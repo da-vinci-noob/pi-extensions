@@ -1,0 +1,67 @@
+# Advisor for Pi
+
+A faithful port of OMP’s Advisor, inspired by `docs/advisor-watchdog.md` in the OMP project. It is a second agent that watches the one you are talking to, verifies with its own tools, and injects `<advisory>` notes into the watched transcript.
+
+Install under `~/.pi/agent/extensions/advisor/`. It uses `/advisor`; disable other extensions that register the same command. Run `/reload` after changing files.
+
+## Configure
+
+`WATCHDOG.yml` (and optional `WATCHDOG.md` review guidance) load from the Pi agent directory and from the repository root down to the current directory, including `.pi/`:
+
+```yaml
+instructions: |
+  Everyone: prefer diffs that keep tests unified.
+advisors:
+  - name: Architecture
+    model: anthropic/claude-sonnet-4-5:high
+    tools: [read, grep, find]
+    reviewMode: turn        # turn | agent-end
+    reviewInterval: 1       # review every Nth eligible update
+    includeReasoning: true
+    maxNotesPerUpdate: 4
+    instructions: |
+      Watch cross-module coupling.
+```
+
+- `model` uses `provider/model`, with an optional `:effort` suffix. Without one, `/advisor on` opens the picker.
+- `tools` defaults to `read`, `grep`, `find`; `advise` is always granted. Any Pi built-in may be granted, including mutating ones.
+- An entry with `enabled: false` stays visible in `/advisor status` but runs nothing.
+- With no roster, a single default advisor reviews every turn.
+
+## Enabled from the file
+
+A `WATCHDOG.yml` is the opt-in: on startup and `/reload`, the advisor arms itself once models are available. Set `enabled: false` at the top level to keep the roster but leave the advisor off. `/advisor off` applies to the current session only; the next session or reload arms it again.
+
+```yaml
+enabled: true
+advisors:
+  - name: luna
+    model: opencode-go/deepseek-v4.1-flash
+```
+
+## Use
+
+```text
+/advisor                 enable manually (picker if a model is missing)
+/advisor on <model>      enable with an override model
+/advisor status          per-advisor model, cadence and review count
+/advisor dump            same view, for copying
+/advisor off             stop all reviewers
+```
+
+The footer shows the eye plus the reviewer's live context share and cost: eye closed when idle, open while reviewing, hidden when off (`👁 0.2% · $0.0004`). `/advisor status` adds tokens and the full context window per advisor. `pi --advisor=<provider/model>` enables at startup; `--advisor=` auto-picks a model. (A bare `--advisor` is rejected by Pi, since a string flag needs a value.)
+
+## Behaviour
+
+- The reviewer is a real Pi agent with its own model, tools, and in-memory transcript. It receives only the transcript delta since its last review, so it follows the work instead of re-reading it.
+- Advice is severity-ranked. `nit` rides the next boundary; `concern` and `blocker` steer into the running turn, or wake the agent when it is idle. After an interrupting note, concerns are downgraded for three turns (`immuneTurns`), while blockers stay exempt — as in OMP.
+- A duplicate, content-free (`stop`, `done`, `no issues`), or over-budget note is rejected at the `advise` boundary, and the reviewer is told the real reason.
+- Reviews run one at a time per advisor; updates that arrive meanwhile are coalesced. A failed review is reported and never blocks the watched agent.
+- A turn the advisor itself woke is never re-reviewed, so advice cannot start an advisor→primary loop.
+- Compaction and tree navigation reset the reviewers’ memory and replay cursor.
+
+**Disclosure:** the reviewer model receives the watched transcript (user and assistant text, tool names and arguments, bounded tool results), plus roster and `WATCHDOG.md` guidance. It is a different model call that may go to a different provider. Notes are stored in the Pi transcript.
+
+**Not ported yet:** `syncBacklog` catch-up waits, advisor context promotion/compaction, per-advisor transcript files and cost lines in `status`, subagent scope, model fallback chains, and the Jev screen/turn gate.
+
+Verify without provider charges: `python3 ~/.pi/agent/extensions/advisor/test/parity_pi.py`. It runs the real Pi RPC host and real nested reviewer agents against synthetic models in a temporary home.

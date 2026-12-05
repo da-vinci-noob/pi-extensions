@@ -1,0 +1,8 @@
+{
+  "name": "pi-advisor-extension",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "yaml": "^2.9.1"
+  }
+}
