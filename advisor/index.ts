@@ -6,6 +6,7 @@ import { loadRoster, resolveModel, type Roster } from "./src/config.ts";
 import { formatBatch, rank, renderDelta, type Note } from "./src/guard.ts";
 import { Reviewer, type ProviderSnapshot } from "./src/reviewer.ts";
 import { pickAdvisorModel } from "./src/model-picker.ts";
+import { renderAdvisorNote } from "./src/render-note.ts";
 
 // Codepoints, not literals: private-use glyphs are easy to lose in an editor.
 const EYES = process.env.PI_STATUS_ICONS === "unicode"
@@ -14,6 +15,9 @@ const EYES = process.env.PI_STATUS_ICONS === "unicode"
 const IMMUNE_TURNS = 3;
 
 export default function advisor(pi: ExtensionAPI) {
+	pi.registerMessageRenderer("advisor-note", ({ content }, { outputPad }, theme) => renderAdvisorNote(content, outputPad, theme));
+	pi.registerEntryRenderer<string>("advisor-preview", ({ data }, _options, theme) => renderAdvisorNote(data, 1, theme));
+
 	let roster: Roster | undefined;
 	let reviewers: Reviewer[] = [];
 	let enabled = false;
@@ -220,7 +224,7 @@ export default function advisor(pi: ExtensionAPI) {
 	});
 
 	pi.registerCommand("advisor", {
-		description: "Advisor: on [provider/model] | off | status | dump",
+		description: "Advisor: on [provider/model] | off | status | dump | preview",
 		async handler(args, ctx) {
 			const [action = "status", ref] = args.trim().split(/\s+/).filter(Boolean);
 			if (action === "on") await enable(ctx, ref);
@@ -231,8 +235,17 @@ export default function advisor(pi: ExtensionAPI) {
 					: "Advisor is off. Run /advisor on to enable it.", "info");
 			} else if (action === "dump") {
 				ctx.ui.notify(enabled ? reviewers.map(r => r.dump()).join("\n") : "Advisor is off.", "info");
+			} else if (action === "preview") {
+				if (ctx.mode !== "tui") {
+					ctx.ui.notify("Advisor card preview requires Pi's terminal UI.", "info");
+					return;
+				}
+				pi.appendEntry("advisor-preview", formatBatch([{
+					advisor: "Preview", severity: "concern",
+					note: "### Advisor display check\nThis is a sample finding.\n\nNo review ran and no model received this preview.",
+				}]));
 			} else {
-				ctx.ui.notify("Usage: /advisor on [provider/model] | off | status | dump", "warning");
+				ctx.ui.notify("Usage: /advisor on [provider/model] | off | status | dump | preview", "warning");
 			}
 		},
 	});

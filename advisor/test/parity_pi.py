@@ -137,6 +137,9 @@ def run(name, body, flags=(), roster=ROSTER):
 
 
 def concern_steers_and_uses_tools(pi):
+    offset = len(pi.events)
+    pi.request("prompt", message="/check-advisor-card")
+    pi.event(lambda e: e.get("method") == "notify" and e.get("message") == "Advisor card passed", offset)
     pi.command("on")
     pi.prompt("SCENARIO=CONCERN review this change")
     note = until(lambda: pi.notes() or None)[0]

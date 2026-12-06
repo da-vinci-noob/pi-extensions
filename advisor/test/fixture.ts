@@ -1,11 +1,32 @@
 /** Synthetic provider + fixture repository for the Advisor parity tests. */
 import { createAssistantMessageEventStream, type AssistantMessage } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import assert from "node:assert/strict";
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
+import { stripTerminalSequences } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
+import { formatBatch } from "../src/guard.ts";
+import { renderAdvisorNote } from "../src/render-note.ts";
 
 export default function fixture(pi: ExtensionAPI) {
+	pi.registerCommand("check-advisor-card", {
+		async handler(_args, ctx) {
+			const content = formatBatch([
+				{ advisor: 'Review "A"', severity: "concern", note: "### Check signing\nSigning cannot find its key.\n\nCheck `a < b` & &lt;.\x1b[31m" },
+				{ severity: "nit", note: "An older note with no heading. Keep the rest visible." },
+			]);
+			const passthrough = (_color: string, text: string) => text;
+			const theme = { bg: passthrough, fg: passthrough, bold: (text: string) => text } as Parameters<typeof renderAdvisorNote>[2];
+			const card = renderAdvisorNote(content, 1, theme);
+			const rendered = card?.render(64).join("\n") ?? "";
+			assert.ok(!rendered.includes("\x1b[31m"));
+			const text = stripTerminalSequences(rendered).split("\n").map(line => line.trim()).join("\n");
+			assert.match(text, /Severity: CONCERN\nCheck signing\nAdvisor: Review "A"\n\nSummary\nSigning cannot find its key\.\n\nDetails\nCheck `a < b` & &lt;\./);
+			assert.match(text, /Severity: NIT\nAdvisor finding\n\nSummary\nAn older note with no heading\.\n\nDetails\nKeep the rest visible\./);
+			ctx.ui.notify("Advisor card passed", "info");
+		},
+	});
 	let executorCalls = 0;
 	let reviewerCalls = 0;
 	const root = process.cwd();
