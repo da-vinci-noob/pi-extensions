@@ -1,0 +1,16 @@
+# Better Resume
+
+Replaces `/resume` in Pi 1.8.0’s terminal UI with a searchable session browser and conversation preview. Install `better-resume/` in Pi’s extensions directory and run `/reload`. The existing resume keybinding, if set, opens the same picker. Pi’s startup `--resume` is unchanged.
+
+- `/resume` opens the picker; `/resume <query>` starts with a search. `/resume --native` opens Pi’s original picker, including its missing-folder recovery flow.
+
+- Start in the current project. **Tab** loads all projects on demand and toggles scope. A custom Pi session directory is respected.
+- Type to search titles, project paths, IDs, or the full user/assistant text indexed by Pi. Exact metadata matches and metadata substrings come first, then literal transcript matches. Fuzzy matching is limited to metadata. Within a match tier, pinned cards come first, then sessions grouped by last activity day.
+- Use **↑/↓** and **Page Up/Down** to move, **Ctrl+P** to toggle a pin, **Enter** to resume, or **Esc** to close. The current session is marked. Pins live in `better-resume-pins.json` in Pi’s agent directory, separate from session files.
+- Related sessions are nested under their parent and collapsed by default. Select a parent and press **Ctrl+O** to show or hide its children. Search and ID jumps still see every session; pinned children and children whose parent is outside the current view remain visible.
+- The selected preview sits beside the cards on wide terminals and below them on narrow terminals. It shows metadata, the opening prompt, and up to four text excerpts from the last 128 KiB of recorded history. Recent excerpts reflect file order, not the active branch; a very large entry can fill the preview window.
+- `--id <prefix>` tries the current project first, then all projects if there are no local matches. A unique match proceeds directly; multiple matches open a picker restricted to those candidates. Switching to a different project directory requires confirmation; aliases of the same directory do not. If a project directory is gone, the picker gives native Pi recovery instructions instead of continuing elsewhere or making a copy.
+
+Offline test (Node 22.19+): `node better-resume/test/picker.test.mjs /path/to/node_modules/@earendil-works/pi-coding-agent`
+
+With both session-view extensions installed, `python3 tests/session_views.py` exercises the real terminal integration offline at wide and narrow widths.

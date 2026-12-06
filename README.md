@@ -15,3 +15,4 @@ Each extension is self-contained and opt-in. Orca-managed `@orca-managed-pi-exte
 | `omp-status-bar.ts` (+ `session-title.md`) | OMP-style status bar showing the model, folder, branch, context usage, and advisor status below the editor. Generates a 3–6 word session title from the first prompt. |
 | `advisor/` | OMP-style advisor that reviews the transcript with a second agent using the model and tools configured in `WATCHDOG.yml`. Displays findings by severity and shows review activity in the footer. |
 | `repo-flow/` | `/repo-flow [request]` maps the runtime components and traces one real execution path, writing `architecture.html` and `flow.html` with change markings against `HEAD`. |
+| [`better-resume/`](better-resume/) | Replaces interactive `/resume` with a session browser. Search transcripts, pin sessions, switch between project and global views, preview conversations, or jump by session ID. |
