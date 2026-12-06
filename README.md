@@ -16,3 +16,4 @@ Each extension is self-contained and opt-in. Orca-managed `@orca-managed-pi-exte
 | `advisor/` | OMP-style advisor that reviews the transcript with a second agent using the model and tools configured in `WATCHDOG.yml`. Displays findings by severity and shows review activity in the footer. |
 | `repo-flow/` | `/repo-flow [request]` maps the runtime components and traces one real execution path, writing `architecture.html` and `flow.html` with change markings against `HEAD`. |
 | [`better-resume/`](better-resume/) | Replaces interactive `/resume` with a session browser. Search transcripts, pin sessions, switch between project and global views, preview conversations, or jump by session ID. |
+| [`better-rewind/`](better-rewind/) | Press Esc Esc to browse the current transcript, search turns, and inspect sibling branches. Fork at the selected turn without discarding the original session. |
