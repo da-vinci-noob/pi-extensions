@@ -1,6 +1,6 @@
 # Advisor for Pi
 
-A faithful port of OMP’s Advisor, inspired by `docs/advisor-watchdog.md` in the OMP project. It is a second agent that watches the one you are talking to, verifies with its own tools, and injects `<advisory>` notes into the watched transcript.
+An OMP-style advisor for Pi: a second agent reviews the active conversation using its own model and tools. It posts findings by severity without interrupting the conversation for minor issues.
 
 In Pi chat, each finding shows severity first, then its title, reviewer, summary, and any supporting details. The model still receives the original `<advisory>` message. Run `/advisor preview` in Pi’s terminal UI to see a sample card without calling a model.
 
