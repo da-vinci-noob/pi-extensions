@@ -15,8 +15,7 @@ Extension API reference: `docs/extensions.md` in the installed Pi package
 
 | Path | Shape |
 | --- | --- |
-| `<name>.ts` | Single-file extension: `export default function (pi: ExtensionAPI)` |
-| `<name>/index.ts` | Directory extension, with `src/` for logic, `prompts/` for prompt text, `test/` for harnesses |
+| `<name>/index.ts` | Extension entrypoint: `export default function (pi: ExtensionAPI)`. Keep supporting files in the same directory tree. |
 | `README.md` | The index: one table row per extension, describing what it is and what it does |
 
 Keep the table row, the extension's own `README.md` (if it has one), and its behavior in
