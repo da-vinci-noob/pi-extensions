@@ -125,11 +125,11 @@ export default function (pi: ExtensionAPI) {
 	});
 	pi.on("model_select", async (_event, ctx) => { await apply(ctx); });
 	pi.registerCommand("extended-context", {
-		description: "Use the full known context window across models [on|off|status|refresh]",
+		description: "Show or configure the full context window [on|off|status|refresh] (default: status)",
 		getArgumentCompletions: (prefix) => commands.filter((arg) => arg.startsWith(prefix)).map((arg) => ({ value: arg, label: arg })),
 		async handler(args, ctx) {
-			const action = args.trim().toLowerCase();
-			if (action && !commands.includes(action)) {
+			const action = args.trim().toLowerCase() || "status";
+			if (!commands.includes(action)) {
 				ctx.ui.notify("Usage: /extended-context [on|off|status|refresh]", "warning");
 				return;
 			}
@@ -146,7 +146,7 @@ export default function (pi: ExtensionAPI) {
 					await saveState(limitsFile, limits);
 					publicLimits = limits;
 				} else {
-					const next = action === "on" || (!action && !enabled);
+					const next = action === "on";
 					if (next !== enabled) {
 						await saveState(file, next);
 						enabled = next;
