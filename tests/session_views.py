@@ -54,7 +54,7 @@ def smoke(rows, cols):
         master, slave = pty.openpty()
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
         env = dict(PATH=os.environ['PATH'], HOME=tmp, TMPDIR=tmp, PI_CODING_AGENT_DIR=str(agent), TERM='xterm-256color', LANG='en_US.UTF-8', PI_OFFLINE='1')
-        p = subprocess.Popen([shutil.which('pi'), '--offline', '--no-extensions', '--session-dir', str(sessions), '--session', str(files[0]), '--model', 'advisor-fixture/executor', *sum([['-e', str(repo / f)] for f in ('advisor/test/fixture.ts','better-resume/index.ts','better-rewind/index.ts','prompt-history.ts','omp-status-bar.ts')],[])], stdin=slave, stdout=slave, stderr=slave, env=env, cwd=project)
+        p = subprocess.Popen([shutil.which('pi'), '--offline', '--no-extensions', '--session-dir', str(sessions), '--session', str(files[0]), '--model', 'advisor-fixture/executor', *sum([['-e', str(repo / f)] for f in ('advisor/test/fixture.ts','better-resume/index.ts','better-rewind/index.ts','prompt-history/index.ts','omp-status-bar/index.ts')],[])], stdin=slave, stdout=slave, stderr=slave, env=env, cwd=project)
         os.close(slave)
         output = bytearray()
         def wait_for(*parts, seconds=12):
