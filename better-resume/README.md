@@ -2,8 +2,9 @@
 
 Replaces `/resume` in Pi 1.8.0’s terminal UI with a searchable session browser and conversation preview. Install `better-resume/` in Pi’s extensions directory and run `/reload`. The existing resume keybinding, if set, opens the same picker. Pi’s startup `--resume` is unchanged.
 
-- `/resume` opens the picker; `/resume <query>` starts with a search. `/resume --native` opens Pi’s original picker, including its missing-folder recovery flow.
+![Pi's Resume picker showing a searchable session list beside a preview of the selected conversation.](screenshot.png)
 
+- `/resume` opens the picker; `/resume <query>` starts with a search. `/resume --native` opens Pi’s original picker, including its missing-folder recovery flow.
 - Start in the current project. **Tab** loads all projects on demand and toggles scope. A custom Pi session directory is respected.
 - Type to search titles, project paths, IDs, or the full user/assistant text indexed by Pi. Exact metadata matches and metadata substrings come first, then literal transcript matches. Fuzzy matching is limited to metadata. Within a match tier, pinned cards come first, then sessions grouped by last activity day.
 - Use **↑/↓** and **Page Up/Down** to move, **Ctrl+P** to toggle a pin, **Enter** to resume, or **Esc** to close. The current session is marked. Pins live in `better-resume-pins.json` in Pi’s agent directory, separate from session files.

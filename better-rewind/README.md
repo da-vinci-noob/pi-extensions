@@ -2,6 +2,8 @@
 
 Browse the current transcript in Pi 1.8.0’s terminal UI and fork from an earlier turn without losing the original conversation. Install `better-rewind/` in Pi’s extensions directory and run `/reload`. With an empty editor and no active turn, press **Esc Esc** within 500 ms. `/rewind` opens the same view. Pi’s `doubleEscapeAction: "none"` still disables the gesture.
 
+![Pi's Rewind view with user and assistant turns, a recorded tool result, and an outline around the selected reply.](screenshot.png)
+
 - **↑ / ↓** step through transcript turns; **← / →** jump between prompts. At a fork, **→** opens or cycles sibling paths, **←** returns, and **↑** above a sibling's first turn returns above the fork.
 - **Ctrl+O** expands text, thinking, and tool previews; **A** reveals older turns. The picker opens on the latest turn; stepping above the recent history also reveals older turns.
 - **F** filters the whole active session branch by case-insensitive substrings (all query terms must occur); **Esc** clears the filter, or closes the picker if no filter is open. **Enter** forks before the outlined prompt (restoring its text as a draft) or through the outlined reply. It does not rerun tools, submit the draft, or revert workspace files. `/rewind undo` returns to the original saved session. Pi’s editor API restores text only; reattach any images before submitting.
