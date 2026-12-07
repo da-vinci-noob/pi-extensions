@@ -2,7 +2,7 @@
 
 `/extended-context on` uses the full known context window instead of the pricing-tier cut-off. Premium token pricing may apply above the standard window.
 
-**What you'll see:** `/extended-context status` reports the active model and its current window, the standard and full windows if they differ, and the token threshold at which Pi will compact the session. Some models have no larger known window.
+**What you'll see:** `/extended-context` (or `/extended-context status`) reports the active model and its current window, the standard and full windows if they differ, and the token threshold at which Pi will compact the session. It does not change the saved setting. Some models have no larger known window.
 
 ## Enable on startup
 
@@ -12,4 +12,6 @@ From this directory, copy [`extended-context.json.example`](extended-context.jso
 cp -i extended-context.json.example ~/.pi/agent/extended-context.json
 ```
 
-Run `/reload`, then `/extended-context status` to check the active window. Run `/extended-context refresh` to cache published input limits from models.dev; otherwise the extension uses Pi's model catalog. `/extended-context off` saves the off setting for future sessions.
+Run `/reload`, then run `/extended-context refresh` once to cache the published input limits from models.dev for future sessions. Until you refresh, `true` enables extended context using only Pi's model catalog, which may still show a smaller window. Check the active window with `/extended-context status`. `/extended-context off` saves the off setting for future sessions.
+
+Offline test from the repository root: `python3 extended-context/test/toggle.py`.
