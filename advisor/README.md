@@ -4,7 +4,9 @@ An OMP-style advisor for Pi: a second agent reviews the active conversation usin
 
 In Pi chat, each finding shows severity first, then its title, reviewer, summary, and any supporting details. The model still receives the original `<advisory>` message. Run `/advisor preview` in Pi’s terminal UI to see a sample card without calling a model.
 
-Install under `~/.pi/agent/extensions/advisor/`. It uses `/advisor`; disable other extensions that register the same command. Run `/reload` after changing files.
+![Pi chat showing a sample Advisor card with CONCERN severity, a title, reviewer, summary, and details.](screenshot.png)
+
+Install under `~/.pi/agent/extensions/advisor/` and run `npm install` in that directory. It uses `/advisor`; disable other extensions that register the same command. Run `/reload` after changing files.
 
 ## Configure
 
@@ -32,14 +34,15 @@ advisors:
 
 ## Enabled from the file
 
-A `WATCHDOG.yml` is the opt-in: on startup and `/reload`, the advisor arms itself once models are available. Set `enabled: false` at the top level to keep the roster but leave the advisor off. `/advisor off` applies to the current session only; the next session or reload arms it again.
+To opt in globally, copy [`WATCHDOG.yml.example`](WATCHDOG.yml.example) from this directory:
 
-```yaml
-enabled: true
-advisors:
-  - name: luna
-    model: opencode-go/deepseek-v4.1-flash
+```sh
+cp -i WATCHDOG.yml.example ~/.pi/agent/WATCHDOG.yml
 ```
+
+If you already have a roster, edit it instead of replacing it. Set `model` to a `provider/model` available in Pi, run `/reload`, then check `/advisor status`. The advisor starts automatically once models are available.
+
+Set `enabled: false` at the top level to keep the roster but leave the advisor off. `/advisor off` applies to the current session only; the next session or reload arms it again.
 
 ## Use
 

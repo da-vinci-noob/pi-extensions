@@ -1,0 +1,7 @@
+# Prompt History
+
+Press **Ctrl+R** in Pi's terminal editor to search your saved user prompts across sessions, including the current session. Type one or more words to narrow the list; every word must match, in any order. Use **↑/↓** to browse, **Enter** to insert the highlighted prompt as a draft, or **Esc** to cancel.
+
+**What you'll see:** The picker shows matching prompts and a match count. Selecting one restores its full text, including line breaks. It does not submit the prompt or switch sessions.
+
+![Pi's Prompt history picker with a search box, four saved prompts, and an Enter inserts into editor hint.](screenshot.png)
