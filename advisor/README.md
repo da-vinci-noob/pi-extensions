@@ -58,6 +58,19 @@ The footer shows the eye plus the reviewer's live context share and cost: eye cl
 
 ## Behaviour
 
+```mermaid
+sequenceDiagram
+    participant Pi as Active Pi session
+    participant Advisor as Reviewer
+    actor User
+    Note over Pi,Advisor: Advisor is enabled and a review is due
+    Pi-)Advisor: Send new transcript entries
+    opt Reviewer has a finding
+        Advisor-->>Pi: Return a severity-ranked note
+        Pi-->>User: Show the finding in chat
+    end
+```
+
 - The reviewer is a real Pi agent with its own model, tools, and in-memory transcript. It receives only the transcript delta since its last review, so it follows the work instead of re-reading it.
 - Advice is severity-ranked. `nit` rides the next boundary; `concern` and `blocker` steer into the running turn, or wake the agent when it is idle. After an interrupting note, concerns are downgraded for three turns (`immuneTurns`), while blockers stay exempt — as in OMP.
 - A duplicate, content-free (`stop`, `done`, `no issues`), or over-budget note is rejected at the `advise` boundary, and the reviewer is told the real reason.

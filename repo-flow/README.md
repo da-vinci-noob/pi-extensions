@@ -10,4 +10,18 @@ The command starts a normal Pi agent turn with the active model. It doesn't inje
 
 **What you'll see:** The agent reports paths to `architecture.html` and `flow.html` in a private temporary directory outside the repo. Open them in a browser to see the component map and the traced feature path. When topology changes, the architecture artifact compares the pinned `HEAD` baseline to the working tree. Flow steps use text and outline treatments to distinguish additions, changed behavior, removed branches, and unchanged behavior implemented in edited code. A clean repo gets diagrams without change markings; a repo without commits has no baseline. Source tracing is model-assisted, so use the citations to check material claims.
 
+## How it works
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Pi as Pi agent
+    participant Repo as Git working tree
+    User->>Pi: Run /repo-flow with an optional feature name
+    Pi->>Repo: Trace the runtime path and compare with HEAD when available
+    Repo-->>Pi: Source files and Git changes
+    Pi-->>User: Report paths to architecture.html and flow.html
+    Note over User: Open the files in a browser to inspect the diagrams
+```
+
 Delete the extension directory and run `/reload` to remove the command. Run `python3 smoke_test.py` to test Git probing and Pi dispatch without calling a model.

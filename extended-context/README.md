@@ -14,4 +14,15 @@ cp -i extended-context.json.example ~/.pi/agent/extended-context.json
 
 Run `/reload`, then run `/extended-context refresh` once to cache the published input limits from models.dev for future sessions. Until you refresh, `true` enables extended context using only Pi's model catalog, which may still show a smaller window. Check the active window with `/extended-context status`. `/extended-context off` saves the off setting for future sessions.
 
+## How it works
+
+```mermaid
+flowchart TD
+    Start["Start Pi, reload, or switch models"] --> Enabled{"Extended context enabled?"}
+    Enabled -->|No| Standard["Apply the standard window"]
+    Enabled -->|Yes| Full["Apply an eligible cached input limit or Pi's catalog window"]
+    Standard --> Status["/extended-context status shows the window and compaction threshold"]
+    Full --> Status
+```
+
 Offline test from the repository root: `python3 extended-context/test/toggle.py`.
