@@ -73,7 +73,7 @@ def smoke(rows, cols):
         try:
             wait_for('Last answer 0')
             send(b'/resume\r')
-            wait_for('Resume · This project', 'Backup Test Session')
+            wait_for('Resume · This project', 'Backup Test Session', 'Last prompt: Second prompt 1', 'Last message: Assistant: Last answer 1')
             send(b'\x1b')
             time.sleep(.2)
             send(b'\x07')

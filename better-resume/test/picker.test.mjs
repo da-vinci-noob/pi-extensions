@@ -43,6 +43,19 @@ try {
 	const large = session(cwd, "large-1", "Long transcript", "Original prompt", "2025-02-02T12:00:00Z");
 	large.appendMessage({ role: "user", content: "old text ".repeat(20_000), timestamp: Date.parse("2025-02-02T12:00:01Z") });
 	large.appendMessage({ role: "user", content: "Recent text: alphabet and zebrafish \x1b[2J ♥", timestamp: Date.parse("2025-02-02T12:00:02Z") });
+	large.appendMessage({
+		role: "toolResult", toolCallId: "large-result", toolName: "fixture", isError: false,
+		content: [{ type: "text", text: "Tool output ".repeat(35_000) }],
+		timestamp: Date.parse("2025-02-02T12:00:02.500Z"),
+	});
+	for (let i = 0; i < 6; i++) {
+		large.appendMessage({
+			role: "assistant", content: [{ type: "text", text: i === 5 ? "Latest assistant reply" : `Assistant update ${i}` }],
+			provider: "fixture", model: "fixture", api: "openai-completions", stopReason: "stop",
+			usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
+			timestamp: Date.parse("2025-02-02T12:00:03Z") + i * 1000,
+		});
+	}
 	const size = readFileSync(large.getSessionFile()).length;
 	assert(size > 128 * 1024);
 	const pins = join(getAgentDir(), "better-resume-pins.json");
@@ -96,8 +109,8 @@ try {
 		assert.match(wide, /> \[current\] Alpha bucket/);
 		assert.doesNotMatch(wide, /Remote project/);
 		assert.equal(allLoads, 0);
-		await eventually(() => render(view, 48).includes("You: Opening text"));
-		assert.doesNotMatch(render(view, 48), /│/);
+		await eventually(() => render(view, 48).includes("Last prompt: Opening text"));
+		assert.doesNotMatch(render(view, 48), /│|Last message:/);
 		view.handleInput("\x10");
 		assert.deepEqual(JSON.parse(readFileSync(pins, "utf8")), [current.getSessionFile()]);
 		assert.match(render(view, 114), /Pinned/);
@@ -125,10 +138,17 @@ try {
 	assert.deepEqual(switches.pop(), [exact.getSessionFile()]);
 
 	show = async (view) => {
-		await eventually(() => render(view, 114).includes("You: Recent text"));
+		await eventually(() => render(view, 114).includes("Last message: Assistant: Latest assistant reply"));
 		const screen = render(view, 114);
+		assert.match(screen, /Last prompt: Recent text: alphabet and zebrafish ♥/);
 		assert.match(screen, /Opening: Original prompt/);
-		assert.doesNotMatch(screen, /old text/);
+		assert.match(screen, /Earlier conversation[\s\S]*Assistant: Assistant update 4/);
+		assert.doesNotMatch(screen, /old text|Assistant update 0|Tool output/);
+		terminal.rows = 14;
+		const narrow = render(view, 48);
+		assert.match(narrow, /Last prompt: Recent text/);
+		assert.match(narrow, /Last message: Assistant: Latest assistant reply/);
+		terminal.rows = 25;
 		view.handleInput("\x1b");
 	};
 	const before = readFileSync(large.getSessionFile());

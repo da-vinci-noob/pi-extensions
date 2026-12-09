@@ -7,7 +7,7 @@ import { fuzzyMatch, Input, matchesKey, stripTerminalSequences, truncateToWidth 
 
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 const time = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
-const previewBytes = 128 * 1024;
+const previewChunkBytes = 128 * 1024;
 const maxQuery = 256;
 
 // Session text and paths are data, never terminal markup.
@@ -112,34 +112,70 @@ function sessionRows(ranked: ReturnType<typeof rank>, expanded: Set<string>, fla
 	return rows.concat(ranked.filter(row => !visited.has(resolve(row.session.path))).map(leaf));
 }
 
-async function recentConversation(path: string): Promise<string[]> {
-	// shortcut: preview reads a fixed tail of serialized history, not the active branch;
-	// use an indexed transcript reader if exact branch previews for large sessions are needed.
+async function* newestSessionLines(path: string, signal: AbortSignal) {
 	const file = await open(path, "r");
 	try {
-		const size = (await file.stat()).size;
-		const start = Math.max(0, size - previewBytes);
-		const buffer = Buffer.alloc(size - start);
-		const { bytesRead } = await file.read(buffer, 0, buffer.length, start);
-		const lines = buffer.toString("utf8", 0, bytesRead).split("\n");
-		const recent: string[] = [];
-		for (let i = lines.length - 1; i >= (start > 0 ? 1 : 0) && recent.length < 4; i--) {
-			try {
-				const entry = JSON.parse(lines[i]);
-				if (entry?.type !== "message") continue;
-				const { role, content } = entry.message;
-				if (role !== "user" && role !== "assistant") continue;
-				const text = typeof content === "string" ? excerpt(content) : Array.isArray(content)
-					? excerpt(content.slice(0, 32).flatMap((block) => block?.type === "text" && typeof block.text === "string" ? [block.text.slice(0, 240)] : []).join(" ")) : "";
-				if (text) recent.unshift(`${role === "user" ? "You" : "Assistant"}: ${text}`);
-			} catch {
-				// The last line may still be getting written.
+		const fragments: Buffer[] = [];
+		for (let end = (await file.stat()).size; end > 0;) {
+			signal.throwIfAborted();
+			const start = Math.max(0, end - previewChunkBytes);
+			const chunk = Buffer.alloc(end - start);
+			for (let offset = 0; offset < chunk.length;) {
+				const { bytesRead } = await file.read(chunk, offset, chunk.length - offset, start + offset);
+				if (!bytesRead) throw new Error("Session file changed while reading the preview");
+				offset += bytesRead;
 			}
+			signal.throwIfAborted();
+
+			for (let right = chunk.length; right > 0;) {
+				const newline = chunk.lastIndexOf(10, right - 1);
+				const part = chunk.subarray(newline + 1, right);
+				if (newline < 0 && start > 0) {
+					fragments.push(part);
+					break;
+				}
+				// Decode after joining so UTF-8 split at a chunk boundary is preserved.
+				if (fragments.length) {
+					fragments.push(part);
+					const line = Buffer.concat(fragments.reverse()).toString("utf8");
+					fragments.length = 0;
+					yield line;
+				} else if (part.length) yield part.toString("utf8");
+				right = newline;
+			}
+			end = start;
 		}
-		return recent;
 	} finally {
 		await file.close();
 	}
+}
+
+async function recentConversation(path: string, signal: AbortSignal) {
+	// shortcut: previews use file order; use a branch index if branch-exact previews are needed.
+	const earlier: string[] = [];
+	let lastPrompt: string | undefined;
+	let lastReply: string | undefined;
+	for await (const line of newestSessionLines(path, signal)) {
+		try {
+			const entry = JSON.parse(line);
+			if (entry?.type !== "message") continue;
+			const { role, content } = entry.message;
+			if (role !== "user" && role !== "assistant") continue;
+			const newest = !lastPrompt && !lastReply;
+			const latestPrompt = role === "user" && !lastPrompt;
+			if (!newest && !latestPrompt && earlier.length >= 4) continue;
+			const text = typeof content === "string" ? excerpt(content) : Array.isArray(content)
+				? excerpt(content.slice(0, 32).flatMap((block) => block?.type === "text" && typeof block.text === "string" ? [block.text.slice(0, 240)] : []).join(" ")) : "";
+			if (!text) continue;
+			if (latestPrompt) lastPrompt = text;
+			else if (newest) lastReply = text;
+			else earlier.unshift(`${role === "user" ? "You" : "Assistant"}: ${text}`);
+			if (lastPrompt && earlier.length === 4) break;
+		} catch {
+			// The last line may still be getting written.
+		}
+	}
+	return { lastPrompt, lastReply, earlier };
 }
 
 export async function openResume(args: string, ctx: ExtensionCommandContext): Promise<void> {
@@ -212,8 +248,8 @@ export async function openResume(args: string, ctx: ExtensionCommandContext): Pr
 			let page = 1;
 			let rows = availableRows();
 			let previewPath: string | undefined;
-			let recent: string[] | undefined;
-			let previewVersion = 0;
+			let conversation: Awaited<ReturnType<typeof recentConversation>> | null | undefined;
+			let previewController: AbortController | undefined;
 
 			function availableRows() {
 				const query = input.getValue().trim();
@@ -224,11 +260,13 @@ export async function openResume(args: string, ctx: ExtensionCommandContext): Pr
 				const path = rows[index]?.session.path;
 				if (path === previewPath) return;
 				previewPath = path;
-				recent = undefined;
-				const version = ++previewVersion;
-				if (path) void recentConversation(path).catch(() => ["Preview unavailable."]).then((lines) => {
-					if (controller.signal.aborted || version !== previewVersion) return;
-					recent = lines;
+				conversation = undefined;
+				previewController?.abort();
+				if (!path) return;
+				const request = previewController = new AbortController();
+				void recentConversation(path, request.signal).catch(() => null).then((result) => {
+					if (request.signal.aborted) return;
+					conversation = result;
 					tui.requestRender();
 				});
 			}
@@ -260,7 +298,7 @@ export async function openResume(args: string, ctx: ExtensionCommandContext): Pr
 				get focused() { return input.focused; },
 				set focused(value: boolean) { input.focused = value; },
 				invalidate() { input.invalidate(); },
-				dispose() { controller.abort(); },
+				dispose() { controller.abort(); previewController?.abort(); },
 				handleInput(data: string) {
 					if (keys.matches(data, "tui.select.cancel")) { done(undefined); return; }
 					if (keys.matches(data, "tui.select.confirm")) {
@@ -331,12 +369,15 @@ export async function openResume(args: string, ctx: ExtensionCommandContext): Pr
 
 					const preview = currentCard ? [
 						accents("Session preview"),
+						...(conversation?.lastPrompt ? [`Last prompt: ${conversation.lastPrompt}`] : []),
+						...(conversation?.lastReply ? [`Last message: Assistant: ${conversation.lastReply}`] : []),
+						...(!conversation?.lastPrompt && !conversation?.lastReply ? [muted(conversation === undefined
+							? "Loading preview…" : conversation === null ? "Preview unavailable." : "No text in the preview window.")] : []),
 						`ID: ${excerpt(currentCard.id)}`,
 						`Project: ${excerpt(currentCard.cwd) || "Unknown"}`,
 						`${dayOf(currentCard.modified)}${Number.isFinite(currentCard.modified.getTime()) ? `, ${time.format(currentCard.modified)}` : ""} · ${currentCard.messageCount} messages`,
 						`Opening: ${excerpt(currentCard.firstMessage)}`,
-						muted("Recent conversation"),
-						...(recent?.length ? recent : [muted(recent ? "No text in the preview window." : "Loading preview…")]),
+						...(conversation?.earlier.length ? [muted("Earlier conversation"), ...conversation.earlier] : []),
 					] : [];
 					const body = wide && preview.length ? Array.from({ length: Math.min(available, Math.max(list.length, preview.length)) }, (_, i) =>
 						truncateToWidth(list[i] ?? "", listWidth, "…", true) + muted(" │ ")
