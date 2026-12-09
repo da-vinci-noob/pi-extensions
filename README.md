@@ -18,25 +18,34 @@ If you manually installed an older standalone `.ts` version, remove that copy be
 | [`better-resume/`](better-resume/) | Replaces interactive `/resume` with a session browser. Search transcripts, pin sessions, switch between project and global views, preview conversations, or jump by session ID. |
 | [`better-rewind/`](better-rewind/) | Press Esc Esc to browse the current transcript, search turns, and inspect sibling branches. Fork at the selected turn without discarding the original session. |
 
-## Example: reuse a prompt and try a different approach
+## Where the extensions show up
+
+```mermaid
+flowchart TD
+    accTitle: Pi extensions and their visible output
+    accDescr: Nine extensions grouped by model and context, session navigation, and status and review.
+    Pi["Pi extensions"]
+    Pi --- Models["Models and context<br/>Extended Context → window and compaction status<br/>Model Agents → instructions and skills in /context<br/>Model Picker Prices → token costs in /model"]
+    Pi --- Sessions["Session navigation<br/>Prompt History → saved prompts in the editor<br/>Better Resume → session browser and preview<br/>Better Rewind → turn picker and fork"]
+    Pi --- Output["Status, review, and repo maps<br/>OMP Status Bar → session title and footer<br/>Advisor → findings in chat<br/>Repo Flow → architecture and flow HTML"]
+```
+
+## Example session: resume, compare models, and fork
 
 ```mermaid
 sequenceDiagram
     actor User
-    participant Pi as Pi terminal
-    participant Advisor as Advisor model
-    User->>Pi: Open /model
-    Pi-->>User: Provider picker with per-million token prices
-    Note over Pi: Extended Context and Model Agents apply to the selected model when configured
-    User->>Pi: Press Ctrl+R, select an old prompt, then submit it
-    Pi-->>User: Reply in chat and context usage in the footer
-    opt Advisor enabled
-        Pi-)Advisor: New transcript content at the review boundary
-        Advisor-->>Pi: Finding, if any
-        Pi-->>User: Severity card in chat if a finding is posted
-    end
-    User->>Pi: Open /rewind and choose an earlier turn
-    Pi-->>User: Fork the conversation and keep the original
+    participant Pi
+    User->>Pi: Open /resume
+    Pi-->>User: Show saved sessions and a transcript preview
+    User->>Pi: Resume a session, then open /model
+    Pi-->>User: Show model prices and cache rates
+    User->>Pi: Choose a model, then run /extended-context status
+    Pi-->>User: Report the active window and compaction threshold
+    User->>Pi: Open /rewind and choose an earlier reply
+    Pi-->>User: Fork the session and preserve the original
+    User->>Pi: Press Ctrl+R and choose a saved prompt
+    Pi-->>User: Insert it as a draft without submitting it
 ```
 
-See the extension READMEs for commands and expected output. The screenshots were captured offline with sample data.
+Each extension README has a diagram for its own workflow, with usage details and expected output. The screenshots were captured offline with sample data.

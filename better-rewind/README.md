@@ -12,4 +12,15 @@ Tool results with matching call IDs fold into a complete assistant batch; an inc
 
 These are themed text previews, not Pi's live transcript renderers. PageUp/PageDown, mouse-wheel scrolling, and click-to-select are not implemented; use the arrow keys to change the selection. Ctrl+O reveals more detail but does not scroll within an oversized turn.
 
+## How it works
+
+```mermaid
+flowchart TD
+    Open["Open /rewind or press Esc Esc"] --> Browse["Browse the transcript and outline a turn"]
+    Browse -->|Enter on a user prompt| Prompt["Fork before the prompt and restore it as a draft"]
+    Browse -->|Enter on an assistant reply| Reply["Fork through the reply"]
+    Prompt --> Preserve["Keep the original session for /rewind undo"]
+    Reply --> Preserve
+```
+
 Offline tests: `node --test better-rewind/transcript.test.ts` (Node 24+). With both session-view extensions installed, `python3 tests/session_views.py` also covers the real Esc Esc, fork, and undo flow.

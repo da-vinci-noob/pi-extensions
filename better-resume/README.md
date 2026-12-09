@@ -12,6 +12,19 @@ Replaces `/resume` in Pi 1.8.0’s terminal UI with a searchable session browser
 - The selected preview sits beside the cards on wide terminals and below them on narrow terminals. It shows metadata, the opening prompt, and up to four text excerpts from the last 128 KiB of recorded history. Recent excerpts reflect file order, not the active branch; a very large entry can fill the preview window.
 - `--id <prefix>` tries the current project first, then all projects if there are no local matches. A unique match proceeds directly; multiple matches open a picker restricted to those candidates. Switching to a different project directory requires confirmation; aliases of the same directory do not. If a project directory is gone, the picker gives native Pi recovery instructions instead of continuing elsewhere or making a copy.
 
+## How it works
+
+```mermaid
+flowchart TD
+    Open["Open /resume"] --> Local["Browse this project's sessions"]
+    Local -->|Tab| Global["Browse all projects"]
+    Local --> Preview["Search and preview a session"]
+    Global --> Preview
+    Preview -->|Enter| Scope{"Different project folder?"}
+    Scope -->|No| Resume["Resume the selected session"]
+    Scope -->|Yes| Confirm["Confirm the folder switch, then resume"]
+```
+
 Offline test (Node 22.19+): `node better-resume/test/picker.test.mjs /path/to/node_modules/@earendil-works/pi-coding-agent`
 
 With both session-view extensions installed, `python3 tests/session_views.py` exercises the real terminal integration offline at wide and narrow widths.
