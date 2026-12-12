@@ -1,6 +1,19 @@
 # Pi extensions
 
-Extensions for [Pi](https://github.com/earendil-works/pi) (`@earendil-works/pi-coding-agent`), loaded from `~/.pi/agent/extensions/`. Each extension in this repo has its own directory with an `index.ts`. Each directory is an independent npm package. After publication, install only what you want with `pi install npm:@da-vinci-noob/pi-<directory>` (for example, `pi install npm:@da-vinci-noob/pi-session-line`), then run `/reload`. Alternatively, copy the directory into `~/.pi/agent/extensions/`. Use one installation method per extension.
+Independent extensions for [Pi](https://github.com/earendil-works/pi). Install only the ones you want.
+
+## Installation
+
+1. Choose an extension from the [list below](#extensions). Its README has the exact install command.
+2. Once the package is published, run its command in your terminal. For example, to install **Session Line**:
+
+   ```sh
+   pi install npm:@da-vinci-noob/pi-session-line
+   ```
+
+3. Run `/reload` inside Pi to load the extension.
+
+**Manual installation:** Copy the extension directory into `~/.pi/agent/extensions/`, follow any dependency instructions in its README, and run `/reload`. Don’t also install the npm copy.
 
 If you manually installed an older standalone `.ts` version, remove that copy before installing its new directory. Orca-managed `@orca-managed-pi-extension` files are generated and tracked by Orca, so they are gitignored here.
 

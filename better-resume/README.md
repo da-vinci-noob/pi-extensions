@@ -1,8 +1,16 @@
 # Better Resume
 
-Install after publication: `pi install npm:@da-vinci-noob/pi-better-resume`.
-
 Replaces `/resume` in Pi 1.8.0’s terminal UI with a searchable session browser and conversation preview. Install `better-resume/` in Pi’s extensions directory and run `/reload`. The existing resume keybinding, if set, opens the same picker. Pi’s startup `--resume` is unchanged.
+
+## Installation
+
+Once published, run this in your terminal:
+
+```sh
+pi install npm:@da-vinci-noob/pi-better-resume
+```
+
+Then run `/reload` inside Pi.
 
 ![Pi's Resume picker showing a searchable session list beside the selected session's latest prompt and message.](screenshot.png)
 
