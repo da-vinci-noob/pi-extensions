@@ -1,10 +1,13 @@
 {
   "name": "@da-vinci-noob/pi-session-line",
   "version": "0.1.0",
-  "description": "An OMP-inspired Pi footer showing the active model, thinking level and context usage.",
+  "description": "Track the active model, thinking level, and context usage in an OMP-inspired Pi footer.",
   "type": "module",
   "keywords": [
-    "pi-package"
+    "pi-package",
+    "status-bar",
+    "terminal",
+    "session-title"
   ],
   "repository": {
     "type": "git",
@@ -17,6 +20,7 @@
     "screenshot.png"
   ],
   "pi": {
+    "image": "https://raw.githubusercontent.com/da-vinci-noob/pi-extensions/main/session-line/screenshot.png",
     "extensions": [
       "./index.ts"
     ]

@@ -1,10 +1,13 @@
 {
   "name": "@da-vinci-noob/pi-better-rewind",
   "version": "0.1.0",
-  "description": "Browse and fork earlier turns in a Pi session.",
+  "description": "Browse earlier turns and fork a Pi session without losing the original conversation.",
   "type": "module",
   "keywords": [
-    "pi-package"
+    "pi-package",
+    "conversation-history",
+    "session-fork",
+    "rewind"
   ],
   "repository": {
     "type": "git",
@@ -18,6 +21,7 @@
     "screenshot.png"
   ],
   "pi": {
+    "image": "https://raw.githubusercontent.com/da-vinci-noob/pi-extensions/main/better-rewind/screenshot.png",
     "extensions": [
       "./index.ts"
     ]

@@ -1,10 +1,13 @@
 {
   "name": "@da-vinci-noob/pi-model-agents",
   "version": "0.1.0",
-  "description": "Inspect active instructions and load model-specific guidance in Pi.",
+  "description": "See which instructions Pi loaded and choose a different AGENTS.md for each model.",
   "type": "module",
   "keywords": [
-    "pi-package"
+    "pi-package",
+    "agents-md",
+    "model-instructions",
+    "context-inspection"
   ],
   "repository": {
     "type": "git",

@@ -1,10 +1,13 @@
 {
   "name": "@da-vinci-noob/pi-better-resume",
   "version": "0.1.0",
-  "description": "Browse and resume saved Pi sessions.",
+  "description": "Find and resume saved Pi sessions with transcript previews and pinned sessions.",
   "type": "module",
   "keywords": [
-    "pi-package"
+    "pi-package",
+    "session-browser",
+    "resume-session",
+    "session-search"
   ],
   "repository": {
     "type": "git",
@@ -17,6 +20,7 @@
     "screenshot.png"
   ],
   "pi": {
+    "image": "https://raw.githubusercontent.com/da-vinci-noob/pi-extensions/main/better-resume/screenshot.png",
     "extensions": [
       "./index.ts"
     ]
