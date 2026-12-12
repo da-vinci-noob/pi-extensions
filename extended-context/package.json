@@ -1,0 +1,27 @@
+{
+  "name": "@da-vinci-noob/pi-extended-context",
+  "version": "0.1.0",
+  "description": "Configure extended context windows for Pi models.",
+  "type": "module",
+  "keywords": [
+    "pi-package"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/da-vinci-noob/pi-extensions.git",
+    "directory": "extended-context"
+  },
+  "files": [
+    "index.ts",
+    "extended-context.json.example"
+  ],
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*"
+  }
+}

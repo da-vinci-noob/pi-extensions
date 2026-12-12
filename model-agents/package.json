@@ -1,0 +1,27 @@
+{
+  "name": "@da-vinci-noob/pi-model-agents",
+  "version": "0.1.0",
+  "description": "Inspect active instructions and load model-specific guidance in Pi.",
+  "type": "module",
+  "keywords": [
+    "pi-package"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/da-vinci-noob/pi-extensions.git",
+    "directory": "model-agents"
+  },
+  "files": [
+    "index.ts"
+  ],
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  }
+}

@@ -1,5 +1,7 @@
 # Pi repo-flow
 
+Install after publication: `pi install npm:@da-vinci-noob/pi-repo-flow`.
+
 Run `/reload` in Pi, then run `/repo-flow` from a Git working tree:
 
 - `/repo-flow` maps the runtime components and traces one real execution path, prioritizing behavior affected by uncommitted changes.

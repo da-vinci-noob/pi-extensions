@@ -1,5 +1,7 @@
 # Extended context for Pi
 
+Install after publication: `pi install npm:@da-vinci-noob/pi-extended-context`.
+
 `/extended-context on` uses the full known context window instead of the pricing-tier cut-off. Premium token pricing may apply above the standard window.
 
 **What you'll see:** `/extended-context` (or `/extended-context status`) reports the active model and its current window, the standard and full windows if they differ, and the token threshold at which Pi will compact the session. It does not change the saved setting. Some models have no larger known window.

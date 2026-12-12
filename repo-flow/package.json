@@ -1,0 +1,26 @@
+{
+  "name": "@da-vinci-noob/pi-repo-flow",
+  "version": "0.1.0",
+  "description": "Generate repository architecture and execution flow diagrams in Pi.",
+  "type": "module",
+  "keywords": [
+    "pi-package"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/da-vinci-noob/pi-extensions.git",
+    "directory": "repo-flow"
+  },
+  "files": [
+    "index.ts",
+    "request.md"
+  ],
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  }
+}

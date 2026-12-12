@@ -1,0 +1,29 @@
+{
+  "name": "@da-vinci-noob/pi-better-rewind",
+  "version": "0.1.0",
+  "description": "Browse and fork earlier turns in a Pi session.",
+  "type": "module",
+  "keywords": [
+    "pi-package"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/da-vinci-noob/pi-extensions.git",
+    "directory": "better-rewind"
+  },
+  "files": [
+    "index.ts",
+    "picker.ts",
+    "transcript.ts",
+    "screenshot.png"
+  ],
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  }
+}
