@@ -76,7 +76,14 @@ def smoke(rows, cols):
             os.write(master, data)
         try:
             wait_for('Last answer 0', 'executor [off]')
-            send(b'/resume\r')
+            send(b'\x12')
+            wait_for('Prompt history · all sessions', 'Second prompt 1')
+            send(b'second 1')
+            wait_for('1/4', 'Second prompt 1')
+            send(b'\r')
+            wait_for('Second prompt 1')
+            assert 'Prompt history · all sessions' not in ansi.sub(b'', output).decode('utf-8', 'replace')
+            send(b'\x15/resume\r')
             wait_for('Resume · This project', 'Backup Test Session', 'Last prompt: Second prompt 1', 'Last message: Assistant: Last answer 1')
             send(b'\x1b')
             time.sleep(.2)
@@ -130,7 +137,7 @@ def smoke(rows, cols):
                     try: os.read(master,65536)
                     except OSError: break
             assert p.wait(timeout=1) == 0
-            print(f'PASS {cols}x{rows}: resume, shortcut, native fallback, ID switch, Esc Esc, fork draft, undo; no external model calls')
+            print(f'PASS {cols}x{rows}: prompt history, resume, shortcut, native fallback, ID switch, Esc Esc, fork draft, undo; no external model calls')
         finally:
             if p.poll() is None: p.kill(); p.wait()
             os.close(master)
