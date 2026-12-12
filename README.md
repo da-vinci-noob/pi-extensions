@@ -27,7 +27,6 @@ If you manually installed an older standalone `.ts` version, remove that copy be
 | [`prompt-history/`](prompt-history/) | `ctrl+r` cross-session prompt history: scans every saved transcript, filters by multiple terms, and inserts the chosen prompt into the editor. |
 | [`session-line/`](session-line/) | Session Line: an OMP-inspired footer showing the model and thinking level, folder, branch, context usage, and advisor status below the editor. Generates a 3–6 word session title from the first prompt. |
 | [`advisor/`](advisor/) | OMP-style advisor that reviews the transcript with a second agent using the model and tools configured in `WATCHDOG.yml`. Displays findings by severity and shows review activity in the footer. See [startup setup](advisor/README.md#enabled-from-the-file). |
-| [`repo-flow/`](repo-flow/) | `/repo-flow [request]` maps the runtime components and traces one real execution path, writing `architecture.html` and `flow.html` with change markings against `HEAD`. |
 | [`better-resume/`](better-resume/) | Replaces interactive `/resume` with a session browser. Search transcripts, pin sessions, switch between project and global views, preview conversations, or jump by session ID. |
 | [`better-rewind/`](better-rewind/) | Press Esc Esc to browse the current transcript, search turns, and inspect sibling branches. Fork at the selected turn without discarding the original session. |
 
@@ -40,7 +39,7 @@ flowchart TD
     Pi["Pi extensions"]
     Pi --- Models["Models and context<br/>Extended Context → window and compaction status<br/>Model Agents → instructions and skills in /context<br/>Model Picker Prices → token costs in /model"]
     Pi --- Sessions["Session navigation<br/>Prompt History → saved prompts in the editor<br/>Better Resume → session browser and preview<br/>Better Rewind → turn picker and fork"]
-    Pi --- Output["Status, review, and repo maps<br/>Session Line → session title and footer<br/>Advisor → findings in chat<br/>Repo Flow → architecture and flow HTML"]
+    Pi --- Output["Status and review<br/>Session Line → session title and footer<br/>Advisor → findings in chat"]
 ```
 
 ## Example session: resume, compare models, and fork
