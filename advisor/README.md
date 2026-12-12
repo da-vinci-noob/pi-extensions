@@ -1,8 +1,16 @@
 # Advisor for Pi
 
-Install after publication: `pi install npm:@da-vinci-noob/pi-advisor`.
-
 An OMP-style advisor for Pi: a second agent reviews the active conversation using its own model and tools. It posts findings by severity without interrupting the conversation for minor issues.
+
+## Installation
+
+Once published, run this in your terminal:
+
+```sh
+pi install npm:@da-vinci-noob/pi-advisor
+```
+
+Then run `/reload` inside Pi.
 
 In Pi chat, each finding shows severity first, then its title, reviewer, summary, and any supporting details. The model still receives the original `<advisory>` message. Run `/advisor preview` in Pi’s terminal UI to see a sample card without calling a model.
 
