@@ -1,10 +1,13 @@
 {
   "name": "@da-vinci-noob/pi-model-picker-prices",
   "version": "0.1.0",
-  "description": "Show model prices in the Pi model picker.",
+  "description": "Compare input, output, and cache prices directly in Pi’s model picker.",
   "type": "module",
   "keywords": [
-    "pi-package"
+    "pi-package",
+    "model-picker",
+    "token-pricing",
+    "model-comparison"
   ],
   "repository": {
     "type": "git",
@@ -16,6 +19,7 @@
     "screenshot.png"
   ],
   "pi": {
+    "image": "https://raw.githubusercontent.com/da-vinci-noob/pi-extensions/main/model-picker-prices/screenshot.png",
     "extensions": [
       "./index.ts"
     ]

@@ -1,10 +1,13 @@
 {
   "name": "@da-vinci-noob/pi-extended-context",
   "version": "0.1.0",
-  "description": "Configure extended context windows for Pi models.",
+  "description": "Switch Pi models to their full known context window and check the compaction threshold.",
   "type": "module",
   "keywords": [
-    "pi-package"
+    "pi-package",
+    "context-window",
+    "token-limits",
+    "language-models"
   ],
   "repository": {
     "type": "git",

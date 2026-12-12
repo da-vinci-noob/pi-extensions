@@ -1,10 +1,13 @@
 {
   "name": "@da-vinci-noob/pi-prompt-history",
   "version": "0.1.0",
-  "description": "Search prompt history across Pi sessions.",
+  "description": "Press Ctrl+R to find and reuse prompts from past Pi sessions.",
   "type": "module",
   "keywords": [
-    "pi-package"
+    "pi-package",
+    "prompt-history",
+    "history-search",
+    "terminal"
   ],
   "repository": {
     "type": "git",
@@ -16,6 +19,7 @@
     "screenshot.png"
   ],
   "pi": {
+    "image": "https://raw.githubusercontent.com/da-vinci-noob/pi-extensions/main/prompt-history/screenshot.png",
     "extensions": [
       "./index.ts"
     ]
