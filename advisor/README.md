@@ -1,12 +1,14 @@
 # Advisor for Pi
 
+Install after publication: `pi install npm:@da-vinci-noob/pi-advisor`.
+
 An OMP-style advisor for Pi: a second agent reviews the active conversation using its own model and tools. It posts findings by severity without interrupting the conversation for minor issues.
 
 In Pi chat, each finding shows severity first, then its title, reviewer, summary, and any supporting details. The model still receives the original `<advisory>` message. Run `/advisor preview` in Pi’s terminal UI to see a sample card without calling a model.
 
 ![Pi chat showing a sample Advisor card with CONCERN severity, a title, reviewer, summary, and details.](screenshot.png)
 
-Install under `~/.pi/agent/extensions/advisor/` and run `npm install` in that directory. It uses `/advisor`; disable other extensions that register the same command. Run `/reload` after changing files.
+For a manual installation instead, copy the extension under `~/.pi/agent/extensions/advisor/` and run `npm ci --legacy-peer-deps` in that directory. It uses `/advisor`; disable other extensions that register the same command. Run `/reload` after changing files.
 
 ## Configure
 

@@ -1,5 +1,7 @@
 # Better Rewind
 
+Install after publication: `pi install npm:@da-vinci-noob/pi-better-rewind`.
+
 Browse the current transcript in Pi 1.8.0’s terminal UI and fork from an earlier turn without losing the original conversation. Install `better-rewind/` in Pi’s extensions directory and run `/reload`. With an empty editor and no active turn, press **Esc Esc** within 500 ms. `/rewind` opens the same view. Pi’s `doubleEscapeAction: "none"` still disables the gesture.
 
 ![Pi's Rewind view with user and assistant turns, a recorded tool result, and an outline around the selected reply.](screenshot.png)

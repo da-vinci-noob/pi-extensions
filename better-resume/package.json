@@ -1,0 +1,28 @@
+{
+  "name": "@da-vinci-noob/pi-better-resume",
+  "version": "0.1.0",
+  "description": "Browse and resume saved Pi sessions.",
+  "type": "module",
+  "keywords": [
+    "pi-package"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/da-vinci-noob/pi-extensions.git",
+    "directory": "better-resume"
+  },
+  "files": [
+    "index.ts",
+    "picker.ts",
+    "screenshot.png"
+  ],
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  }
+}

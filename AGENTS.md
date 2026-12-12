@@ -22,12 +22,20 @@ Keep the table row, the extension's own `README.md` (if it has one), and its beh
 sync. A prompt file is loaded relative to the module (`new URL("./x.md", import.meta.url)`),
 so it must ship in the same directory tree as the code that reads it.
 
+## Packaging and releases
+
+Each extension directory is an independent npm package, `@da-vinci-noob/pi-<directory>`, with its own version. Keep the shared Git repository; do not publish the root. Keep `keywords: ["pi-package"]`, `pi.extensions: ["./index.ts"]`, the repository subdirectory, and an explicit `files` list in each manifest. Include imported modules, prompts, and referenced assets. Declare Pi-provided modules as `*` peer dependencies and third-party runtime modules as dependencies.
+
+Run `npm pack --dry-run` in each changed package and verify the packed contents load outside the checkout before release. Only publish when explicitly requested: run `npm publish --access public` in the individual directory with an unpublished version. Merging a PR does not publish packages.
+
+Use **Session Line** (`session-line/`, `@da-vinci-noob/pi-session-line`) for the footer's name and **OMP-inspired** when describing its design.
+
 ## Conventions
 
 - TypeScript, tabs, no build step; Pi loads the sources directly.
 - Dependencies are per extension and are not hoisted: `advisor/` imports `yaml` from its
   own `node_modules/`, which is gitignored. Commit `package.json` and `package-lock.json`,
-  and run `npm install` in that directory before `/reload`, or the extension fails to load
+  and run `npm ci --legacy-peer-deps` in that directory before `/reload`, or the extension fails to load
   on a fresh clone.
 - User-facing surface is a slash command (`pi.registerCommand`) or a CLI flag
   (`pi.registerFlag`). A `string` flag value is required — a bare `--flag` is a CLI error,
