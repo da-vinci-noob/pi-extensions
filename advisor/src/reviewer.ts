@@ -141,12 +141,17 @@ export class Reviewer {
 					session.prompt(prompt),
 					new Promise((_, reject) => timeout.addEventListener("abort", () => reject(new Error(`timed out after ${REVIEW_TIMEOUT_MS / 1000}s`)), { once: true })),
 				]);
+				// Pi resolves prompt() even when the provider ends the run with an error.
+				const reply = session.messages.at(-1);
+				if (reply?.role === "assistant" && reply.stopReason === "error") {
+					throw new Error(reply.errorMessage || "Reviewer model returned an error");
+				}
 				if (this.#notes.length) this.#callbacks.onNotes(this.#notes);
 				this.#completed++;
 				return;
 			} catch (error) {
 				if (attempt === 0) {
-					this.#session = undefined;
+					await this.dispose();
 					continue;
 				}
 				const detail = error instanceof Error ? error.message : String(error);

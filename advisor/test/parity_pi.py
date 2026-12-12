@@ -168,6 +168,15 @@ def nit_does_not_wake_agent(pi):
     assert len(pi.calls("executor")) == 1, pi.calls("executor")
 
 
+def provider_failure_warns(pi):
+    status_wait(pi, "reviews 0")
+    offset = pi.prompt("SCENARIO=FAIL review this change")
+    notice = pi.event(lambda e: e.get("method") == "notify" and "review failed" in e.get("message", ""), offset)
+    assert notice["notifyType"] == "warning" and "synthetic failure" in notice["message"], notice
+    assert len(pi.calls("reviewer")) == 2 and not pi.notes()
+    assert "reviews 0" in status_wait(pi, "reviews ")
+
+
 def duplicate_advice_is_rejected(pi):
     pi.command("on")
     pi.prompt("SCENARIO=DUPLICATE review this change")
@@ -220,6 +229,7 @@ if __name__ == "__main__":
     for name, body, options in [
         ("concern steers + reviewer tools", concern_steers_and_uses_tools, {}),
         ("nit rides the boundary", nit_does_not_wake_agent, {}),
+        ("provider failure warns after retry", provider_failure_warns, {}),
         ("duplicate advice rejected", duplicate_advice_is_rejected, {}),
         ("paused roster entry skipped", paused_entry_is_skipped, {}),
         ("--advisor=<model> arms at startup", flag_arms_at_startup,

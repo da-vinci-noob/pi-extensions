@@ -70,6 +70,7 @@ export default function fixture(pi: ExtensionAPI) {
 			queueMicrotask(async () => {
 				try {
 					if (advisor) {
+						if (scenario === "FAIL") throw new Error("fixture provider failed");
 						// Step 0: inspect the workspace with a granted tool. Step 1: advise.
 						if (step === 0) {
 							response.content.push({ type: "toolCall", id: `read_${call}`, name: "read", arguments: { path: "note.txt" } });
