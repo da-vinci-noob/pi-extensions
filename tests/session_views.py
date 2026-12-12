@@ -71,7 +71,7 @@ def smoke(rows, cols):
             output.clear()
             os.write(master, data)
         try:
-            wait_for('Last answer 0')
+            wait_for('Last answer 0', 'executor [off]')
             send(b'/resume\r')
             wait_for('Resume · This project', 'Backup Test Session', 'Last prompt: Second prompt 1', 'Last message: Assistant: Last answer 1')
             send(b'\x1b')

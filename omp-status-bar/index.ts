@@ -187,7 +187,8 @@ export default function (pi: ExtensionAPI) {
 					const folder = plain(cwd === home || cwd.startsWith(`${home}${path.sep}`) ? `~${cwd.slice(home.length)}` : cwd);
 					const room = Math.max(0, width - visibleWidth(brand + advisor) - (stats ? visibleWidth(divider + stats) : 0));
 					const label = `${icons.model} ${plain(model?.name || model?.id || "No model")}`;
-					const modelWidth = Math.min(visibleWidth(label), Math.max(room - 12, Math.floor(room / 2)));
+					const thinking = model ? ` [${ctx.thinkingLevel}]` : "";
+					const modelWidth = Math.min(visibleWidth(label) + thinking.length, Math.max(room - 12, Math.floor(room / 2)));
 					const pathWidth = room - modelWidth - visibleWidth(divider) - 2;
 					let project = "";
 					if (pathWidth >= 7 && folder) {
@@ -197,7 +198,9 @@ export default function (pi: ExtensionAPI) {
 							: folder;
 						project = theme.fg("text", `${icons.folder} ${shown}`);
 					}
-					const identity = theme.fg("thinkingMax", truncateToWidth(label, project ? modelWidth : room, "…")) + advisor;
+					const labelWidth = project ? modelWidth : room;
+					const suffix = labelWidth > thinking.length ? thinking : "";
+					const identity = theme.fg("thinkingMax", truncateToWidth(label, labelWidth - suffix.length, "…") + suffix) + advisor;
 					const line = truncateToWidth(brand + [identity, project, stats].filter(Boolean).join(divider), width, "…");
 					const statuses = [...footerData.getExtensionStatuses()].sort(([a], [b]) => a.localeCompare(b))
 						.map(([, text]) => statusText(text)).filter((text) => visibleWidth(text) > 0);
