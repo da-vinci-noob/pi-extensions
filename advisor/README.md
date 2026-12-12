@@ -74,7 +74,7 @@ sequenceDiagram
 - The reviewer is a real Pi agent with its own model, tools, and in-memory transcript. It receives only the transcript delta since its last review, so it follows the work instead of re-reading it.
 - Advice is severity-ranked. `nit` rides the next boundary; `concern` and `blocker` steer into the running turn, or wake the agent when it is idle. After an interrupting note, concerns are downgraded for three turns (`immuneTurns`), while blockers stay exempt — as in OMP.
 - A duplicate, content-free (`stop`, `done`, `no issues`), or over-budget note is rejected at the `advise` boundary, and the reviewer is told the real reason.
-- Reviews run one at a time per advisor; updates that arrive meanwhile are coalesced. A failed review is reported and never blocks the watched agent.
+- Reviews run one at a time per advisor; updates that arrive meanwhile are coalesced. If a review still fails after one retry, Pi shows a warning with the reviewer’s name and the error. The watched agent keeps running.
 - A turn the advisor itself woke is never re-reviewed, so advice cannot start an advisor→primary loop.
 - Compaction and tree navigation reset the reviewers’ memory and replay cursor.
 

@@ -30,7 +30,6 @@ export default function advisor(pi: ExtensionAPI) {
 	let deferredFlush = false;
 	// A turn the advisor itself woke must not schedule another review (advisor→primary loop).
 	let advisorWoke = false;
-	let lastFailure = "";
 	const skipped = new Map<string, number>();
 	const held: Note[] = [];
 	let lastBatch = "";
@@ -103,8 +102,6 @@ export default function advisor(pi: ExtensionAPI) {
 				onNotes: incoming => notes(config.name, incoming),
 				onActivity: () => setEye(ctx),
 				onFailure: message => {
-					if (lastFailure === message) return;
-					lastFailure = message;
 					ctx.ui.notify(`Advisor "${config.name}" review failed: ${message}`, "warning");
 				},
 			}, providers, [roster?.sharedInstructions, roster?.watchdog].filter(Boolean).join("\n\n"))];
