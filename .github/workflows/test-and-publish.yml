@@ -1,0 +1,86 @@
+name: Test and publish extensions
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pr-tests-{0}', github.event.pull_request.number) || 'npm-publish-main' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install test dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pi-19" --ignore-scripts @earendil-works/pi-coding-agent@1.9.0
+          npm install --prefix "$RUNNER_TEMP/pi-18" --ignore-scripts @earendil-works/pi-coding-agent@1.8.0
+          echo "$RUNNER_TEMP/pi-19/node_modules/.bin" >> "$GITHUB_PATH"
+          npm ci --prefix advisor --ignore-scripts --legacy-peer-deps
+      - name: Run offline tests
+        run: |
+          node --test better-rewind/transcript.test.ts
+          node better-resume/test/picker.test.mjs "$RUNNER_TEMP/pi-18/node_modules/@earendil-works/pi-coding-agent"
+          python3 extended-context/test/toggle.py
+          python3 tests/session_views.py
+          python3 advisor/test/parity_pi.py
+
+  verify:
+    needs: tests
+    if: github.repository == 'da-vinci-noob/pi-extensions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.checkout.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: bash .github/scripts/publish-extensions.sh
+      - run: |
+          set -euo pipefail
+          for manifest in */package.json; do
+            (cd "${manifest%/*}" && npm pack --dry-run --ignore-scripts)
+          done
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org/
+          package-manager-cache: false
+      - run: bash .github/scripts/publish-extensions.sh --publish

@@ -26,7 +26,15 @@ so it must ship in the same directory tree as the code that reads it.
 
 Each extension directory is an independent npm package, `@da-vinci-noob/pi-<directory>`, with its own version. Keep the shared Git repository; do not publish the root. Keep `keywords: ["pi-package"]`, `pi.extensions: ["./index.ts"]`, the repository subdirectory, and an explicit `files` list in each manifest. Include imported modules, prompts, and referenced assets. Declare Pi-provided modules as `*` peer dependencies and third-party runtime modules as dependencies.
 
-Run `npm pack --dry-run` in each changed package and verify the packed contents load outside the checkout before release. Only publish when explicitly requested: run `npm publish --access public` in the individual directory with an unpublished version. Merging a PR does not publish packages.
+Run `npm pack --dry-run` in each changed package and verify the packed contents load outside the checkout before merging. [Test and publish extensions](.github/workflows/test-and-publish.yml) runs the offline `Tests` job on pull requests to `main` and on pushes to `main`. Only a passing run on `main` can publish. The release script compares each extension directory with the commit recorded in its npm `latest` release and publishes only changed extensions, using the next patch version. Registry versions are authoritative; no version-bump commits are generated. Root-only changes do not trigger a release unless there's an earlier unpublished extension change.
+
+**Before enabling publishing:** Protect `main` with a ruleset that requires pull requests, review, and the `Tests` status check from GitHub Actions, blocks force-push/deletion, and has no bypass actors. Select `Tests` in the ruleset after the workflow has reported that check once. Require a trusted maintainer's review for workflow and release-script changes. Create a GitHub environment named `npm-release` and restrict deployment to `main` only. Required environment reviewers are optional; adding them makes each release wait for approval.
+
+For each npm package, configure [Trusted Publishing](https://docs.npmjs.com/trusted-publishers) with GitHub owner `da-vinci-noob`, repository `pi-extensions`, workflow filename `test-and-publish.yml`, and environment `npm-release`. Allow `npm publish`, enable account 2FA, and disallow token publishing in each package's settings if available. Do not add an npm token to GitHub. For a new extension, publish its first version manually from its directory at a clean `main` commit, then configure its trusted publisher. The workflow stops if npm has no valid release baseline.
+
+Verification runs without publishing credentials. The publish job checks out the exact verified commit, uses SHA-pinned actions, skips lifecycle scripts, and rejects package manifests with a `publishConfig` override.
+
+To preview releases without uploading anything, run `bash .github/scripts/publish-extensions.sh` from a checkout of `main`. After fixing a failed publish or completing npm setup, run the workflow again on `main`.
 
 Use **Session Line** (`session-line/`, `@da-vinci-noob/pi-session-line`) for the footer's name and **OMP-inspired** when describing its design.
 
