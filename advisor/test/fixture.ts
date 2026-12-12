@@ -47,7 +47,7 @@ export default function fixture(pi: ExtensionAPI) {
 	pi.registerProvider("advisor-fixture", {
 		baseUrl: "http://127.0.0.1:1", api: "openai-completions", apiKey: "offline-fixture",
 		models: ["executor", "reviewer", "reviewer2"].map(id => ({ id, name: id, reasoning: false, input: ["text"],
-			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, contextWindow: 64_000, maxTokens: 2_048 })),
+			cost: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 0.5 }, contextWindow: 64_000, maxTokens: 2_048 })),
 		streamSimple(model, context, options) {
 			const advisor = model.id.startsWith("reviewer");
 			const call = advisor ? ++reviewerCalls : ++executorCalls;

@@ -27,10 +27,13 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/pi-18" --ignore-scripts @earendil-works/pi-coding-agent@1.8.0
           echo "$RUNNER_TEMP/pi-19/node_modules/.bin" >> "$GITHUB_PATH"
           npm ci --prefix advisor --ignore-scripts --legacy-peer-deps
-      - name: Run offline tests
-        run: |
-          node --test better-rewind/transcript.test.ts
-          node better-resume/test/picker.test.mjs "$RUNNER_TEMP/pi-18/node_modules/@earendil-works/pi-coding-agent"
-          python3 extended-context/test/toggle.py
-          python3 tests/session_views.py
-          python3 advisor/test/parity_pi.py
+      - name: Better Rewind
+        run: node --test better-rewind/transcript.test.ts
+      - name: Better Resume
+        run: node better-resume/test/picker.test.mjs "$RUNNER_TEMP/pi-18/node_modules/@earendil-works/pi-coding-agent"
+      - name: Extended Context
+        run: python3 extended-context/test/toggle.py
+      - name: Terminal smoke tests (sessions, Model Agents, Model Picker Prices)
+        run: python3 tests/session_views.py
+      - name: Advisor
+        run: python3 advisor/test/parity_pi.py
