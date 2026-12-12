@@ -1,4 +1,4 @@
-"""Offline PTY smoke test for both session-view extensions (macOS/Linux)."""
+"""Offline PTY smoke tests for session navigation and model extensions (macOS/Linux)."""
 import errno
 import fcntl
 import json
@@ -25,6 +25,10 @@ def smoke(rows, cols):
         sessions = root / 'sessions'; sessions.mkdir()
         (agent / 'keybindings.json').write_text(json.dumps({'app.session.resume': 'ctrl+g'}))
         (agent / 'settings.json').write_text(json.dumps({'theme': 'dark', 'quietStartup': True}))
+        profile = agent / 'model-agents' / 'advisor-fixture' / 'executor'
+        profile.mkdir(parents=True)
+        (profile / 'AGENTS.md').write_text('Synthetic model guidance.\n')
+        (agent / 'AGENTS.md').write_text('Default agent guidance.\n')
         timestamp = '2026-02-01T01:02:03.000Z'
         prefix = '2026-02-01T01-02-03-000Z_'
         identifiers = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222']
@@ -54,7 +58,7 @@ def smoke(rows, cols):
         master, slave = pty.openpty()
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
         env = dict(PATH=os.environ['PATH'], HOME=tmp, TMPDIR=tmp, PI_CODING_AGENT_DIR=str(agent), TERM='xterm-256color', LANG='en_US.UTF-8', PI_OFFLINE='1')
-        p = subprocess.Popen([shutil.which('pi'), '--offline', '--no-extensions', '--session-dir', str(sessions), '--session', str(files[0]), '--model', 'advisor-fixture/executor', *sum([['-e', str(repo / f)] for f in ('advisor/test/fixture.ts','better-resume/index.ts','better-rewind/index.ts','prompt-history/index.ts','session-line/index.ts')],[])], stdin=slave, stdout=slave, stderr=slave, env=env, cwd=project)
+        p = subprocess.Popen([shutil.which('pi'), '--offline', '--no-extensions', '--session-dir', str(sessions), '--session', str(files[0]), '--model', 'advisor-fixture/executor', *sum([['-e', str(repo / f)] for f in ('advisor/test/fixture.ts','better-resume/index.ts','better-rewind/index.ts','prompt-history/index.ts','session-line/index.ts','model-agents/index.ts','model-picker-prices/index.ts')],[])], stdin=slave, stdout=slave, stderr=slave, env=env, cwd=project)
         os.close(slave)
         output = bytearray()
         def wait_for(*parts, seconds=12):
@@ -72,7 +76,14 @@ def smoke(rows, cols):
             os.write(master, data)
         try:
             wait_for('Last answer 0', 'executor [off]')
-            send(b'/resume\r')
+            send(b'\x12')
+            wait_for('Prompt history · all sessions', 'Second prompt 1')
+            send(b'second 1')
+            wait_for('1/4', 'Second prompt 1')
+            send(b'\r')
+            wait_for('Second prompt 1')
+            assert 'Prompt history · all sessions' not in ansi.sub(b'', output).decode('utf-8', 'replace')
+            send(b'\x15/resume\r')
             wait_for('Resume · This project', 'Backup Test Session', 'Last prompt: Second prompt 1', 'Last message: Assistant: Last answer 1')
             send(b'\x1b')
             time.sleep(.2)
@@ -101,6 +112,24 @@ def smoke(rows, cols):
             wait_for('Resumed session', 'Last answer 1')
             assert not (project / 'calls.jsonl').exists()
             assert 'Extension issues' not in ansi.sub(b'', output).decode('utf-8', 'replace')
+            if cols >= 100:
+                send(b'/model\r')
+                wait_for('executor', '$2/10', '$2 in · $10 out · $0.1 cache · $0.5 cache write per M')
+                send(b'\x03'); time.sleep(.2)
+                send(b'/context model-agents\r')
+                wait_for('Context · advisor-fixture/executor', '1 AGENTS')
+                send(b'\r')
+                wait_for('Synthetic model guidance.')
+                send(b'\x1b')
+                wait_for('Context · advisor-fixture/executor')
+                send(b'\x1b'); time.sleep(.2)
+                send(b'Check the model instructions\r')
+                wait_for('executor reply 1')
+                call, = map(json.loads, (project / 'calls.jsonl').read_text().splitlines())
+                assert 'Synthetic model guidance.' in call['system']
+                assert 'Default agent guidance.' not in call['system']
+                print('PASS Model Agents: profile shown by /context and sent to the synthetic model')
+                print('PASS Model Picker Prices: row, input/output and cache rates')
             send(b'/quit\r')
             deadline=time.monotonic()+6
             while p.poll() is None and time.monotonic()<deadline:
@@ -108,7 +137,7 @@ def smoke(rows, cols):
                     try: os.read(master,65536)
                     except OSError: break
             assert p.wait(timeout=1) == 0
-            print(f'PASS {cols}x{rows}: resume, shortcut, native fallback, ID switch, Esc Esc, fork draft, undo; no model calls')
+            print(f'PASS {cols}x{rows}: prompt history, resume, shortcut, native fallback, ID switch, Esc Esc, fork draft, undo; no external model calls')
         finally:
             if p.poll() is None: p.kill(); p.wait()
             os.close(master)

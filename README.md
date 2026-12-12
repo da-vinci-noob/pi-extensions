@@ -15,7 +15,7 @@ Independent extensions for [Pi](https://github.com/earendil-works/pi). Install o
 
 **Manual installation:** Copy the extension directory into `~/.pi/agent/extensions/`, follow any dependency instructions in its README, and run `/reload`. Don’t also install the npm copy.
 
-If you manually installed an older standalone `.ts` version, remove that copy before installing its new directory. Orca-managed `@orca-managed-pi-extension` files are generated and tracked by Orca, so they are gitignored here.
+If you manually installed an older standalone `.ts` version, remove that copy before installing its new directory.
 
 ## Extensions
 
