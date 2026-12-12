@@ -1,4 +1,6 @@
-# OMP Status Bar
+# Session Line
+
+Session Line is an OMP-inspired status bar for Pi. If you manually installed its former `omp-status-bar/` directory, remove that copy before enabling Session Line.
 
 After `/reload`, this replaces the footer in Pi's terminal UI. There's no command to run. The footer shows the active model with its thinking level in brackets (for example, `Example Reasoner [high]`), working directory, Git branch, context usage, and approximate cost when available. `[off]` means thinking is disabled. Other extension statuses, such as the advisor indicator, appear below it.
 
