@@ -40,7 +40,7 @@ flowchart TD
     Pi["Pi extensions"]
     Pi --- Models["Models and context<br/>Extended Context → window and compaction status<br/>Model Agents → instructions and skills in /context<br/>Model Picker Prices → token costs in /model"]
     Pi --- Sessions["Session navigation<br/>Prompt History → saved prompts in the editor<br/>Better Resume → session browser and preview<br/>Better Rewind → turn picker and fork"]
-    Pi --- Output["Transcript, status, and review<br/>Session Line → session title and footer<br/>Advisor → findings in chat<br/>Transcript Toggle → shared thinking and tool expansion"]
+    Pi --- Output["Transcript, status, and review<br/>Session Line → session title and footer<br/>Advisor → findings in chat<br/>Transcript Toggle → /thinking-blocks thinking modes"]
 ```
 
 ## Example session: resume, compare models, and fork
