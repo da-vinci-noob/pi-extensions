@@ -10,7 +10,9 @@ import {
 	getAgentDir,
 } from "@earendil-works/pi-coding-agent";
 
-const commands = ["on", "off", "status", "refresh"];
+const commands = {
+	on: "Enable extended context", off: "Disable extended context", status: "Show current status", refresh: "Refresh public context limits",
+};
 const priceLegs = ["input", "output", "cacheRead", "cacheWrite"] as const;
 const publicCatalogUrl = "https://models.dev/api.json";
 function standardWindow(model: Model<Api>): number {
@@ -126,10 +128,14 @@ export default function (pi: ExtensionAPI) {
 	pi.on("model_select", async (_event, ctx) => { await apply(ctx); });
 	pi.registerCommand("extended-context", {
 		description: "Show or configure the full context window [on|off|status|refresh] (default: status)",
-		getArgumentCompletions: (prefix) => commands.filter((arg) => arg.startsWith(prefix)).map((arg) => ({ value: arg, label: arg })),
+		getArgumentCompletions: (prefix) => {
+			const value = prefix.trim().toLowerCase();
+			return Object.entries(commands).filter(([arg]) => arg.startsWith(value))
+				.map(([arg, description]) => ({ value: arg, label: arg, description }));
+		},
 		async handler(args, ctx) {
 			const action = args.trim().toLowerCase() || "status";
-			if (!commands.includes(action)) {
+			if (!Object.hasOwn(commands, action)) {
 				ctx.ui.notify("Usage: /extended-context [on|off|status|refresh]", "warning");
 				return;
 			}

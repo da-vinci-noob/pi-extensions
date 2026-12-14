@@ -231,6 +231,14 @@ export default function advisor(pi: ExtensionAPI) {
 
 	pi.registerCommand("advisor", {
 		description: "Advisor: on [provider/model] | off | status | dump | preview",
+		getArgumentCompletions: (prefix) => {
+			const hints = {
+				on: "Enable advisor", off: "Disable advisor", status: "Show status", dump: "Copy status", preview: "Preview finding card",
+			};
+			return Object.entries(hints)
+				.filter(([action]) => action.startsWith(prefix.trimStart()))
+				.map(([action, description]) => ({ value: action, label: action, description }));
+		},
 		async handler(args, ctx) {
 			const [action = "status", ref] = args.trim().split(/\s+/).filter(Boolean);
 			if (action === "on") await enable(ctx, ref);

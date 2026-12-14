@@ -57,6 +57,10 @@ Use **Session Line** (`session-line/`, `@da-vinci-noob/pi-session-line`) for the
 - User-facing surface is a slash command (`pi.registerCommand`) or a CLI flag
   (`pi.registerFlag`). A `string` flag value is required — a bare `--flag` is a CLI error,
   so document `--flag=<value>` or register a `boolean`.
+- When creating or changing a slash command with subcommands or fixed arguments, add
+  `getArgumentCompletions` and exercise the autocomplete popup in an offline Pi test.
+  Match the handler's argument normalization, and keep completion helpers inside the
+  extension so they ship in its package.
 - Long work runs off the critical path: never block a tool call or a turn on a background
   review, and bound it with a deadline plus a queue that keeps only the latest snapshot.
 - Session-facing state resets on `session_start` / `session_shutdown`; keep ownership
