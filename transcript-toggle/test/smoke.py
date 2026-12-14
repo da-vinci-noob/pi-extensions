@@ -14,20 +14,20 @@ fixture = Path(__file__).with_name('fixture.ts').resolve()
 extension = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else fixture.parent.parent / 'index.ts'
 
 
-def smoke(initial_hidden, key='\x0f', keybinding=None):
+def smoke(key='\x0f', keybinding=None):
     with TemporaryDirectory() as home:
         agent = Path(home) / 'agent'
         agent.mkdir()
         settings = agent / 'settings.json'
-        settings.write_text(json.dumps({'theme': 'dark', 'quietStartup': True, 'tuiMode': 'fullscreen', 'hideThinkingBlock': initial_hidden}))
+        settings.write_text(json.dumps({'theme': 'dark', 'quietStartup': True, 'tuiMode': 'fullscreen', 'hideThinkingBlock': True}))
         if keybinding:
             (agent / 'keybindings.json').write_text(json.dumps({'app.tools.expand': keybinding}))
         pi = pexpect.spawn('pi', [
             '--offline', '--no-extensions', '--no-session', '-e', str(fixture),
             '-e', str(extension), '--model', 'offline-thinking/fixture', 'Run the offline fixture',
         ], cwd=home, env={'HOME': home, 'PI_CODING_AGENT_DIR': str(agent), 'PATH': os.environ['PATH'],
-                          'TERM': 'xterm-256color', 'LANG': 'en_US.UTF-8'}, dimensions=(38, 100), encoding='utf-8')
-        screen = pyte.Screen(100, 38)
+                          'TERM': 'xterm-256color', 'LANG': 'en_US.UTF-8'}, dimensions=(42, 100), encoding='utf-8')
+        screen = pyte.Screen(100, 42)
         stream = pyte.Stream(screen)
 
         def view():
@@ -54,38 +54,91 @@ def smoke(initial_hidden, key='\x0f', keybinding=None):
             # The editor echo confirms that Pi processed the preceding click.
             pi.send(f'\x1b[<0;{x};{y}M\x1b[<0;{x};{y}mCLICK_PROBE')
             wait(('CLICK_PROBE',))
-            assert label in view(), view()
             pi.send('\x15')
             wait(excludes=('CLICK_PROBE',))
 
-        def expanded():
-            wait(('FIXTURE_THOUGHT', '\nFIXTURE_TOOL_02\n'), ('Thinking...',))
+        def command(mode, label):
+            pi.send(f'/thinking-blocks {mode}\r')
+            wait((f'Thinking blocks: {label}',))
 
-        def collapsed():
-            wait(('Thinking...', 'FIXTURE_ANSWER'), ('FIXTURE_THOUGHT', '\nFIXTURE_TOOL_02\n'))
+        def thought_visible():
+            wait(('FIXTURE_THOUGHT',), ('Thinking...',))
+
+        def thought_hidden():
+            wait(('Thinking...',), ('FIXTURE_THOUGHT',))
+
+        def tools_expanded():
+            wait(('\nFIXTURE_TOOL_02\n', '\nFIXTURE_TOOL_12\n'))
+
+        def tools_collapsed():
+            wait(excludes=('\nFIXTURE_TOOL_02\n',))
 
         try:
-            label = 'Thinking...' if initial_hidden else 'FIXTURE_THOUGHT'
-            wait(('FIXTURE_ANSWER', label), ('\nFIXTURE_TOOL_02\n',))
-            click(label)
-            pi.send(key)
-            expanded()
+            # Default mode is always expanded, independent of the saved Pi setting and tool output.
+            wait(('FIXTURE_ANSWER', 'FIXTURE_THOUGHT'), ('Thinking...', '\nFIXTURE_TOOL_02\n'))
             click('FIXTURE_THOUGHT')
-            if not initial_hidden:
-                pi.send(key)
-                collapsed()
+            thought_visible()
+            pi.send(key)
+            tools_expanded()
+            thought_visible()
+            pi.send(key)
+            tools_collapsed()
+            thought_visible()
+
+            command('collapsed', 'Always collapsed')
+            thought_hidden()
+            click('Thinking...')
+            thought_hidden()
+            pi.send(key)
+            tools_expanded()
+            thought_hidden()
             pi.send('/reload\r')
             wait(('Reloaded',))
-            (expanded if initial_hidden else collapsed)()
-            click('FIXTURE_THOUGHT' if initial_hidden else 'Thinking...')
+            thought_hidden()
+            tools_expanded()
             pi.send(key)
-            (collapsed if initial_hidden else expanded)()
-            assert json.loads(settings.read_text())['hideThinkingBlock'] is initial_hidden
+            tools_collapsed()
+
+            command('expanded', 'Always expanded')
+            thought_visible()
+            tools_collapsed()
+
+            command('click', 'Click to toggle')
+            thought_hidden()
+            click('Thinking...')
+            thought_visible()
+            click('FIXTURE_THOUGHT')
+            thought_hidden()
+            click('Thinking...')
+            thought_visible()
+            pi.send(key)
+            tools_expanded()
+            thought_visible()
+            click('FIXTURE_THOUGHT')
+            thought_hidden()
+
+            command('sync', 'Sync with tool output (Ctrl+O)')
+            # Tools are expanded here, so sync should expand thinking too.
+            thought_visible()
+            tools_expanded()
+            click('FIXTURE_THOUGHT')
+            thought_visible()
+            pi.send(key)
+            thought_hidden()
+            tools_collapsed()
+            pi.send(key)
+            thought_visible()
+            tools_expanded()
+            pi.send(key)
+            thought_hidden()
+            tools_collapsed()
+
+            assert json.loads(settings.read_text())['hideThinkingBlock'] is True
             print(f'Passed on Pi {subprocess.run(["pi", "--version"], capture_output=True, text=True, check=True).stdout.strip()}: '
-                  f'{keybinding or "ctrl+o"}, clicks, and reload')
+                  f'{keybinding or "ctrl+o"} and all thinking modes')
         finally:
             pi.close(force=True)
 
 
-smoke(True)
-smoke(False, '\x05', 'ctrl+e')
+smoke()
+smoke('\x05', 'ctrl+e')

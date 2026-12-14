@@ -1,8 +1,19 @@
 # Transcript Toggle
 
-**Ctrl+O** expands or collapses both thinking blocks and tool output in Pi's main transcript. Clicking a thinking block no longer toggles it. Tool clicks, text selection, and links are unchanged.
+**Ctrl+O** expands or collapses thinking blocks and tool output together in Pi's main transcript. Clicking a thinking block is disabled in that mode. Tool clicks, text selection, and links are unchanged.
 
-The extension follows Pi's configured tool-output shortcut. Its thinking visibility override survives `/reload` without changing your saved preference. Pi's thinking-only controls still own that preference.
+## Thinking block modes
+
+Use `/thinking-blocks` to open a picker, or pass a mode directly:
+
+| Mode | Command | Behavior |
+| --- | --- | --- |
+| Always expanded (default) | `/thinking-blocks expanded` | Thinking is always visible. Clicking it does nothing. Ctrl+O toggles tool output only. |
+| Always collapsed | `/thinking-blocks collapsed` | Thinking shows only the `Thinking...` label. Clicking it does nothing. Ctrl+O toggles tool output only. |
+| Click to toggle | `/thinking-blocks click` | Clicking a thinking block toggles that block. Ctrl+O toggles tool output only. |
+| Sync with tool output | `/thinking-blocks sync` | Ctrl+O expands or collapses both thinking and tool output together. Clicking thinking does nothing. |
+
+New sessions start in **Always expanded**. The chosen mode is stored in the session and survives `/reload` and resuming that session. These modes override the saved Pi `hideThinkingBlock` setting for display; tool-output `Ctrl+O` follows Pi's configured `app.tools.expand` shortcut.
 
 ## Installation
 

@@ -29,7 +29,7 @@ If you manually installed an older standalone `.ts` version, remove that copy be
 | [`advisor/`](advisor/) | OMP-style advisor that reviews the transcript with a second agent using the model and tools configured in `WATCHDOG.yml`. Displays findings by severity and shows review activity in the footer. See [startup setup](advisor/README.md#enabled-from-the-file). |
 | [`better-resume/`](better-resume/) | Replaces interactive `/resume` with a session browser. Search transcripts, pin sessions, switch between project and global views, preview conversations, or jump by session ID. |
 | [`better-rewind/`](better-rewind/) | Press Esc Esc to browse the current transcript, search turns, and inspect sibling branches. Fork at the selected turn without discarding the original session. |
-| [`transcript-toggle/`](transcript-toggle/) | Ctrl+O expands or collapses thinking and tool output together. Clicking thinking blocks no longer toggles them. |
+| [`transcript-toggle/`](transcript-toggle/) | Thinking block modes via `/thinking-blocks`: always expanded (default), always collapsed, click to toggle, or sync with tool output through Ctrl+O. |
 
 ## Where the extensions show up
 

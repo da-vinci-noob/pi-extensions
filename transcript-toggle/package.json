@@ -1,7 +1,7 @@
 {
 	"name": "@da-vinci-noob/pi-transcript-toggle",
 	"version": "0.1.0",
-	"description": "Expand and collapse thinking and tool output together in Pi.",
+	"description": "Set thinking block modes and expand or collapse thinking and tool output in Pi.",
 	"license": "MIT",
 	"type": "module",
 	"keywords": [
