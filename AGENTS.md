@@ -22,6 +22,13 @@ Keep the table row, the extension's own `README.md` (if it has one), and its beh
 sync. A prompt file is loaded relative to the module (`new URL("./x.md", import.meta.url)`),
 so it must ship in the same directory tree as the code that reads it.
 
+## New extension checklist
+
+1. **Before writing code:** check existing extensions for overlap, verify the relevant Pi API and supported versions, and identify the offline test that will prove the behavior. If using Pi internals, guard and document the supported version.
+2. **Add the package:** create `<name>/index.ts`, `package.json`, `README.md`, and `LICENSE`. Add a row to the root README and follow the manifest and dependency rules below.
+3. **Wire and verify CI:** add a step to [Extension CI](.github/workflows/extension-ci.yml), or extend a shared test so it covers the new extension. Use synthetic fixtures; shared CI installs one Pi `@latest` release for all tests. Before opening the PR, run the check locally, run `npm pack --dry-run --ignore-scripts` in the extension directory, and load the unpacked tarball from outside the checkout in a fresh offline Pi session.
+4. **Hand off the first release:** use the shared publish workflow; do not add a package-specific one. Check whether npm already has a `latest` version and `gitHead` for the package. If there is no baseline, tell the maintainer to complete the first-publish steps below. Do not publish or change registry settings as part of implementation or CI verification.
+
 ## Packaging and releases
 
 Each extension directory is an independent npm package, `@da-vinci-noob/pi-<directory>`, with its own version. Keep the shared Git repository; do not publish the root. Keep `keywords: ["pi-package"]`, `pi.extensions: ["./index.ts"]`, the repository subdirectory, and an explicit `files` list in each manifest. Include imported modules, prompts, and referenced assets. Declare Pi-provided modules as `*` peer dependencies and third-party runtime modules as dependencies.
@@ -30,7 +37,9 @@ Run `npm pack --dry-run` in each changed package and verify the packed contents 
 
 **Before enabling publishing:** Protect `main` with a ruleset that requires pull requests, review, and the `Tests` status check from GitHub Actions, blocks force-push/deletion, and has no bypass actors. Select `Tests` in the ruleset after the workflow has reported that check once. Require a trusted maintainer's review for workflow and release-script changes. Create a GitHub environment named `npm-release` and restrict deployment to `main` only. Required environment reviewers are optional; adding them makes each release wait for approval.
 
-For each npm package, configure [Trusted Publishing](https://docs.npmjs.com/trusted-publishers) with GitHub owner `da-vinci-noob`, repository `pi-extensions`, workflow filename `test-and-publish.yml`, and environment `npm-release`. Allow `npm publish`, enable account 2FA, and disallow token publishing in each package's settings if available. Do not add an npm token to GitHub. For a new extension, publish its first version manually from its directory at a clean `main` commit, then configure its trusted publisher. The workflow stops if npm has no valid release baseline.
+For each npm package, configure [Trusted Publishing](https://docs.npmjs.com/trusted-publishers) with GitHub owner `da-vinci-noob`, repository `pi-extensions`, workflow filename `test-and-publish.yml`, and environment `npm-release`. Allow `npm publish`, enable account 2FA, and disallow token publishing in each package's settings if available. Do not add an npm token to GitHub.
+
+**First publish for a new extension:** After merging, verify that the checkout is clean and on `main`. A maintainer runs `npm publish --access public --ignore-scripts` from the new extension's directory, then configures Trusted Publishing as above. Verify `npm view <package>@latest version gitHead --json --prefer-online` reports the release and its commit. The shared workflow stops if any discovered package lacks a valid baseline, so the first post-merge run can fail before this setup. Run it again on `main` after setup; subsequent changed releases publish automatically after CI.
 
 Verification runs without publishing credentials. The publish job checks out the exact verified commit, uses SHA-pinned actions, skips lifecycle scripts, and rejects package manifests with a `publishConfig` override.
 

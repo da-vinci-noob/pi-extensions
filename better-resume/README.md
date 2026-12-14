@@ -1,6 +1,6 @@
 # Better Resume
 
-Replaces `/resume` in Pi 1.8.0’s terminal UI with a searchable session browser and conversation preview. Install `better-resume/` in Pi’s extensions directory and run `/reload`. The existing resume keybinding, if set, opens the same picker. Pi’s startup `--resume` is unchanged.
+Replaces `/resume` in Pi’s terminal UI with a searchable session browser and conversation preview. Install `better-resume/` in Pi’s extensions directory and run `/reload`. The existing resume keybinding, if set, opens the same picker. Pi’s startup `--resume` is unchanged.
 
 ## Installation
 
