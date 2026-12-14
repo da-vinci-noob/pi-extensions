@@ -53,6 +53,10 @@ export default function transcriptToggle(pi: ExtensionAPI) {
 
 	pi.registerCommand("thinking-blocks", {
 		description: "Set thinking block mode: expanded, collapsed, click, or sync",
+		getArgumentCompletions: (prefix) =>
+			(Object.keys(MODES) as Mode[])
+				.filter((mode) => mode.startsWith(prefix.trim().toLowerCase()))
+				.map((mode) => ({ value: mode, label: mode, description: MODES[mode] })),
 		handler: async (args, ctx) => {
 			const requested = (args ?? "").trim().toLowerCase();
 			if (requested && !Object.hasOwn(MODES, requested)) {

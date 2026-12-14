@@ -76,6 +76,10 @@ def smoke(key='\x0f', keybinding=None):
         try:
             # Default mode is always expanded, independent of the saved Pi setting and tool output.
             wait(('FIXTURE_ANSWER', 'FIXTURE_THOUGHT'), ('Thinking...', '\nFIXTURE_TOOL_02\n'))
+            pi.send('/thinking-blocks ')
+            wait(('Always expanded', 'Always collapsed', 'Click to toggle', 'Sync with tool output'))
+            pi.send('\x1b')
+            wait(excludes=('Always collapsed',))
             click('FIXTURE_THOUGHT')
             thought_visible()
             pi.send(key)
