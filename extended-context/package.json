@@ -2,6 +2,7 @@
   "name": "@da-vinci-noob/pi-extended-context",
   "version": "0.1.0",
   "description": "Switch Pi models to their full known context window and check the compaction threshold.",
+  "license": "MIT",
   "type": "module",
   "keywords": [
     "pi-package",

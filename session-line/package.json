@@ -2,6 +2,7 @@
   "name": "@da-vinci-noob/pi-session-line",
   "version": "0.1.0",
   "description": "Track the active model, thinking level, and context usage in an OMP-inspired Pi footer.",
+  "license": "MIT",
   "type": "module",
   "keywords": [
     "pi-package",

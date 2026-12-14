@@ -2,6 +2,7 @@
   "name": "@da-vinci-noob/pi-better-rewind",
   "version": "0.1.0",
   "description": "Browse earlier turns and fork a Pi session without losing the original conversation.",
+  "license": "MIT",
   "type": "module",
   "keywords": [
     "pi-package",

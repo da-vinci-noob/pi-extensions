@@ -2,6 +2,7 @@
   "name": "@da-vinci-noob/pi-better-resume",
   "version": "0.1.0",
   "description": "Find and resume saved Pi sessions with transcript previews and pinned sessions.",
+  "license": "MIT",
   "type": "module",
   "keywords": [
     "pi-package",

@@ -2,6 +2,7 @@
   "name": "@da-vinci-noob/pi-prompt-history",
   "version": "0.1.0",
   "description": "Press Ctrl+R to find and reuse prompts from past Pi sessions.",
+  "license": "MIT",
   "type": "module",
   "keywords": [
     "pi-package",
