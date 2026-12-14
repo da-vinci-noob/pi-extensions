@@ -52,9 +52,13 @@ Use **Session Line** (`session-line/`, `@da-vinci-noob/pi-session-line`) for the
   review, and bound it with a deadline plus a queue that keeps only the latest snapshot.
 - Session-facing state resets on `session_start` / `session_shutdown`; keep ownership
   guards idempotent because `/reload` re-runs the factory in the same process.
-- Tests must be offline by default: synthetic providers, a temporary `HOME` /
-  `PI_CODING_AGENT_DIR`, `--no-extensions` unless the extension under test is loaded
-  explicitly. Anything that reaches a real provider is opt-in and named `live_*`.
+- After creating or updating any extension, always run a smoke test in a fresh,
+  isolated Pi session and verify the behavior you changed. Use a temporary `HOME`
+  and `PI_CODING_AGENT_DIR`, start Pi with `--offline --no-extensions --no-session`,
+  and load the extension explicitly with `-e <path/to/index.ts>` along with any
+  required fixtures. If the behavior needs saved sessions, create synthetic
+  transcripts in the temporary directory. Use synthetic providers; tests that
+  reach a real provider are opt-in and named `live_*`.
 
 ## Never commit
 
