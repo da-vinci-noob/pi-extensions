@@ -27,7 +27,11 @@ pi -e ./transcript-toggle/index.ts
 
 For persistent use, copy `transcript-toggle/index.ts` to `~/.pi/agent/extensions/transcript-toggle.ts` and run `/reload`. No extra dependencies are required.
 
-Once published, you can use `pi install npm:@da-vinci-noob/pi-transcript-toggle` instead.
+Install the published package instead:
+
+```sh
+pi install npm:@da-vinci-noob/pi-transcript-toggle
+```
 
 ## Testing
 
