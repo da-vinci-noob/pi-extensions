@@ -84,9 +84,11 @@ class Host:
     def close(self):
         try:
             self.p.stdin.close()
-            assert self.p.wait(timeout=10) == 0
+            code = self.p.wait(timeout=10)
             self.stderr.seek(0)
-            assert not self.stderr.read().strip(), "stderr on exit"
+            stderr = self.stderr.read().strip()
+            assert code == 0, f"Pi exited with {code}: {stderr}"
+            assert not stderr, stderr
         finally:
             if self.p.poll() is None:
                 self.p.kill()
@@ -177,6 +179,19 @@ def provider_failure_warns(pi):
     assert "reviews 0" in status_wait(pi, "reviews ")
 
 
+def review_finishing_after_replacement_is_ignored(pi):
+    status_wait(pi, "reviews 0")
+    pi.prompt("SCENARIO=LATE start a review before replacing this session")
+    until(lambda: any(row["step"] == 2 for row in pi.calls("reviewer")))
+    assert not pi.request("new_session")["cancelled"]
+    offset = len(pi.events)
+    (pi.root / "release-review").touch()
+    until((pi.root / "review-finished").exists)
+    assert not pi.notes()
+    assert not any(e.get("method") == "notify" and "review failed" in e.get("message", "")
+                   for e in pi.events[offset:])
+
+
 def duplicate_advice_is_rejected(pi):
     pi.command("on")
     pi.prompt("SCENARIO=DUPLICATE review this change")
@@ -230,6 +245,7 @@ if __name__ == "__main__":
         ("concern steers + reviewer tools", concern_steers_and_uses_tools, {}),
         ("nit rides the boundary", nit_does_not_wake_agent, {}),
         ("provider failure warns after retry", provider_failure_warns, {}),
+        ("late review is ignored after session replacement", review_finishing_after_replacement_is_ignored, {}),
         ("duplicate advice rejected", duplicate_advice_is_rejected, {}),
         ("paused roster entry skipped", paused_entry_is_skipped, {}),
         ("--advisor=<model> arms at startup", flag_arms_at_startup,
