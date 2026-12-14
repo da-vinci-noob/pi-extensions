@@ -61,3 +61,7 @@ sequenceDiagram
 ```
 
 Each extension README has a diagram for its own workflow, with usage details and expected output. The screenshots were captured offline with sample data.
+
+## License
+
+[MIT](LICENSE).

@@ -2,6 +2,7 @@
   "name": "@da-vinci-noob/pi-model-agents",
   "version": "0.1.0",
   "description": "See which instructions Pi loaded and choose a different AGENTS.md for each model.",
+  "license": "MIT",
   "type": "module",
   "keywords": [
     "pi-package",
