@@ -1,0 +1,30 @@
+{
+	"name": "@da-vinci-noob/pi-transcript-toggle",
+	"version": "0.1.0",
+	"description": "Set thinking block modes and expand or collapse thinking and tool output in Pi.",
+	"license": "MIT",
+	"type": "module",
+	"keywords": [
+		"pi-package",
+		"transcript",
+		"keybindings",
+		"thinking"
+	],
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/da-vinci-noob/pi-extensions.git",
+		"directory": "transcript-toggle"
+	},
+	"files": [
+		"index.ts"
+	],
+	"pi": {
+		"extensions": [
+			"./index.ts"
+		]
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-coding-agent": "*",
+		"@earendil-works/pi-tui": "*"
+	}
+}

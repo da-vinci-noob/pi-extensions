@@ -23,17 +23,20 @@ jobs:
           package-manager-cache: false
       - name: Install test dependencies
         run: |
-          npm install --prefix "$RUNNER_TEMP/pi-19" --ignore-scripts @earendil-works/pi-coding-agent@1.9.0
-          npm install --prefix "$RUNNER_TEMP/pi-18" --ignore-scripts @earendil-works/pi-coding-agent@1.8.0
-          echo "$RUNNER_TEMP/pi-19/node_modules/.bin" >> "$GITHUB_PATH"
+          npm install --prefix "$RUNNER_TEMP/pi" --ignore-scripts @earendil-works/pi-coding-agent@latest
+          echo "$RUNNER_TEMP/pi/node_modules/.bin" >> "$GITHUB_PATH"
           npm ci --prefix advisor --ignore-scripts --legacy-peer-deps
+          python3 -m venv "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install --quiet 'pexpect==4.9.0' 'pyte==0.8.2'
       - name: Better Rewind
         run: node --test better-rewind/transcript.test.ts
       - name: Better Resume
-        run: node better-resume/test/picker.test.mjs "$RUNNER_TEMP/pi-18/node_modules/@earendil-works/pi-coding-agent"
+        run: node better-resume/test/picker.test.mjs "$RUNNER_TEMP/pi/node_modules/@earendil-works/pi-coding-agent"
       - name: Extended Context
         run: python3 extended-context/test/toggle.py
       - name: Terminal smoke tests (sessions, Model Agents, Model Picker Prices)
         run: python3 tests/session_views.py
       - name: Advisor
         run: python3 advisor/test/parity_pi.py
+      - name: Transcript Toggle
+        run: $RUNNER_TEMP/python/bin/python transcript-toggle/test/smoke.py

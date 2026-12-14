@@ -24,7 +24,6 @@ try {
 	const { SessionManager, VERSION, getAgentDir } = await import("@earendil-works/pi-coding-agent");
 	const { matchesKey, stripTerminalSequences, visibleWidth } = await import("@earendil-works/pi-tui");
 	const { openResume } = await import("../picker.ts");
-	assert.equal(VERSION, "1.8.0");
 	const cwd = join(root, "local");
 	const other = join(root, "other");
 	mkdirSync(cwd);

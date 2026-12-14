@@ -29,17 +29,18 @@ If you manually installed an older standalone `.ts` version, remove that copy be
 | [`advisor/`](advisor/) | OMP-style advisor that reviews the transcript with a second agent using the model and tools configured in `WATCHDOG.yml`. Displays findings by severity and shows review activity in the footer. See [startup setup](advisor/README.md#enabled-from-the-file). |
 | [`better-resume/`](better-resume/) | Replaces interactive `/resume` with a session browser. Search transcripts, pin sessions, switch between project and global views, preview conversations, or jump by session ID. |
 | [`better-rewind/`](better-rewind/) | Press Esc Esc to browse the current transcript, search turns, and inspect sibling branches. Fork at the selected turn without discarding the original session. |
+| [`transcript-toggle/`](transcript-toggle/) | Thinking block modes via `/thinking-blocks`: always expanded (default), always collapsed, click to toggle, or sync with tool output through Ctrl+O. |
 
 ## Where the extensions show up
 
 ```mermaid
 flowchart TD
     accTitle: Pi extensions and their visible output
-    accDescr: Nine extensions grouped by model and context, session navigation, and status and review.
+    accDescr: Nine extensions grouped by model and context, session navigation, and transcript, status, and review.
     Pi["Pi extensions"]
     Pi --- Models["Models and context<br/>Extended Context → window and compaction status<br/>Model Agents → instructions and skills in /context<br/>Model Picker Prices → token costs in /model"]
     Pi --- Sessions["Session navigation<br/>Prompt History → saved prompts in the editor<br/>Better Resume → session browser and preview<br/>Better Rewind → turn picker and fork"]
-    Pi --- Output["Status and review<br/>Session Line → session title and footer<br/>Advisor → findings in chat"]
+    Pi --- Output["Transcript, status, and review<br/>Session Line → session title and footer<br/>Advisor → findings in chat<br/>Transcript Toggle → /thinking-blocks thinking modes"]
 ```
 
 ## Example session: resume, compare models, and fork
