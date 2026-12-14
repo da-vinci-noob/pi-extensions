@@ -26,6 +26,7 @@ export default function advisor(pi: ExtensionAPI) {
 	let turns = 0;
 	let shown: string | undefined;
 	let activeCtx: ExtensionContext | undefined;
+	let shuttingDown = false;
 	let settling = false;
 	let deferredFlush = false;
 	// A turn the advisor itself woke must not schedule another review (advisor→primary loop).
@@ -99,10 +100,14 @@ export default function advisor(pi: ExtensionAPI) {
 				return config ? [{ id, config }] : [];
 			});
 			return [new Reviewer(config, model, {
-				onNotes: incoming => notes(config.name, incoming),
-				onActivity: () => setEye(ctx),
+				onNotes: incoming => {
+					if (!shuttingDown) notes(config.name, incoming);
+				},
+				onActivity: () => {
+					if (!shuttingDown) setEye(ctx);
+				},
 				onFailure: message => {
-					ctx.ui.notify(`Advisor "${config.name}" review failed: ${message}`, "warning");
+					if (!shuttingDown) ctx.ui.notify(`Advisor "${config.name}" review failed: ${message}`, "warning");
 				},
 			}, providers, [roster?.sharedInstructions, roster?.watchdog].filter(Boolean).join("\n\n"))];
 		});
@@ -112,8 +117,9 @@ export default function advisor(pi: ExtensionAPI) {
 	}
 
 	async function enable(ctx: ExtensionContext, ref?: string, auto = false) {
-		if (ctx.mode === "print" || ctx.mode === "json") return;
+		if (shuttingDown || ctx.mode === "print" || ctx.mode === "json") return;
 		roster = await loadRoster(ctx.cwd, getAgentDir());
+		if (shuttingDown) return;
 		const available = ctx.modelRegistry.getAvailable();
 		if (ref) {
 			overrideModel = resolveModel(ref, available, undefined);
@@ -130,7 +136,7 @@ export default function advisor(pi: ExtensionAPI) {
 		if (unresolved.length && !overrideModel) {
 			const keys = available.map(m => `${m.provider}/${m.id}`).sort();
 			const picked = await pickAdvisorModel(ctx, keys);
-			if (!picked) return;
+			if (shuttingDown || !picked) return;
 			overrideModel = resolveModel(picked, available, undefined);
 		}
 		makeReviewers(ctx, slug => {
@@ -158,6 +164,7 @@ export default function advisor(pi: ExtensionAPI) {
 		held.length = 0;
 		for (const reviewer of reviewers) await reviewer.dispose();
 		reviewers = [];
+		if (shuttingDown) return;
 		setEye(ctx);
 		ctx.ui.notify("Advisor is off for this session.", "info");
 	}
@@ -193,7 +200,7 @@ export default function advisor(pi: ExtensionAPI) {
 
 	/** Auto-arm once models are published; the registry is still empty during session_start. */
 	async function autoArm(ctx: ExtensionContext) {
-		for (let attempt = 0; attempt < 60; attempt++) {
+		for (let attempt = 0; attempt < 60 && !shuttingDown; attempt++) {
 			if (enabled) return;
 			if (ctx.modelRegistry.getAvailable().length > 0) {
 				await enable(ctx, undefined, true);
@@ -202,7 +209,7 @@ export default function advisor(pi: ExtensionAPI) {
 			// Runtime-neutral sleep: the roster arms under Node/SEA hosts too.
 			await new Promise(resolve => setTimeout(resolve, 250));
 		}
-		ctx.ui.notify("Advisor config was found, but no models were available to run it.", "warning");
+		if (!shuttingDown) ctx.ui.notify("Advisor config was found, but no models were available to run it.", "warning");
 	}
 
 	pi.on("session_start", async (event, ctx) => {
@@ -213,9 +220,11 @@ export default function advisor(pi: ExtensionAPI) {
 		// A roster file is the opt-in: WATCHDOG.yml enables unless it sets `enabled: false`.
 		else {
 			const config = await loadRoster(ctx.cwd, getAgentDir());
-			if (config.file && config.enabledFromFile) {
+			if (!shuttingDown && config.file && config.enabledFromFile) {
 				roster = config;
-				void autoArm(ctx).catch(error => ctx.ui.notify(`Advisor could not start: ${error}`, "error"));
+				void autoArm(ctx).catch(error => {
+					if (!shuttingDown) ctx.ui.notify(`Advisor could not start: ${error}`, "error");
+				});
 			}
 		}
 	});
@@ -277,6 +286,10 @@ export default function advisor(pi: ExtensionAPI) {
 		for (const reviewer of reviewers) await reviewer.reset(ctx.sessionManager.getEntries().length);
 	});
 	pi.on("session_shutdown", async () => {
+		// Detached reviews and startup polling can outlive this extension instance.
+		shuttingDown = true;
+		activeCtx = undefined;
+		held.length = 0;
 		enabled = false;
 		for (const reviewer of reviewers) await reviewer.dispose();
 		reviewers = [];

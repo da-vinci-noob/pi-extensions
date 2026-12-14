@@ -2,8 +2,9 @@
 import { createAssistantMessageEventStream, type AssistantMessage } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import assert from "node:assert/strict";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import { formatBatch } from "../src/guard.ts";
@@ -68,7 +69,13 @@ export default function fixture(pi: ExtensionAPI) {
 					cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
 			};
 			queueMicrotask(async () => {
+				const late = advisor && scenario === "LATE" && step === 2;
 				try {
+					if (late) {
+						const release = join(root, "release-review");
+						for (let attempt = 0; attempt < 500 && !existsSync(release); attempt++) await delay(20);
+						assert.ok(existsSync(release), "review was not released");
+					}
 					if (advisor) {
 						if (scenario === "FAIL") throw new Error("fixture provider failed");
 						// Step 0: inspect the workspace with a granted tool. Step 1: advise.
@@ -94,6 +101,8 @@ export default function fixture(pi: ExtensionAPI) {
 					response.errorMessage = "synthetic failure";
 					stream.push({ type: "error", reason: "error", error: response });
 					stream.end();
+				} finally {
+					if (late) writeFileSync(join(root, "review-finished"), "");
 				}
 			});
 			return stream;
