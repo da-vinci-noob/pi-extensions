@@ -31,4 +31,4 @@ Once published, you can use `pi install npm:@da-vinci-noob/pi-transcript-toggle`
 
 ## Testing
 
-Run `uv run --with pexpect==4.9.0 --with pyte==0.8.2 python transcript-toggle/test/smoke.py` with stock Pi on your PATH. The test runs offline with a synthetic provider in an isolated agent directory. Shared CI runs the same test against the unpacked npm package.
+Run `uv run --with pexpect==4.9.0 --with pyte==0.8.2 python transcript-toggle/test/smoke.py` with stock Pi on your PATH. The test runs offline with a synthetic provider in an isolated agent directory. Shared CI runs the same test against its shared Pi `@latest` install.
