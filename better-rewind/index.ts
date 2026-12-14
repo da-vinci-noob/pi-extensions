@@ -9,6 +9,9 @@ export default function betterRewind(pi: ExtensionAPI) {
 	let picking = false;
 	pi.registerCommand("rewind", {
 		description: "Browse and rewind the current transcript, or /rewind undo",
+		getArgumentCompletions: (prefix) =>
+			"undo".startsWith(prefix.trim())
+				? [{ value: "undo", label: "undo", description: "Return to the previous session" }] : null,
 		async handler(args, ctx) {
 			if (ctx.mode !== "tui" || picking) return;
 			if (!ctx.isIdle() || ctx.hasPendingMessages()) {

@@ -40,3 +40,5 @@ jobs:
         run: python3 advisor/test/parity_pi.py
       - name: Transcript Toggle
         run: $RUNNER_TEMP/python/bin/python transcript-toggle/test/smoke.py
+      - name: Slash command autocomplete
+        run: $RUNNER_TEMP/python/bin/python tests/autocomplete.py
