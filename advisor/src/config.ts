@@ -6,23 +6,31 @@ import { parse as parseYaml } from "yaml";
 export const DEFAULT_TOOLS = ["read", "grep", "find"];
 export const DEFAULT_NOTES = 4;
 
+/** Wait policy: `off`, a backlog threshold, or `strict` (no 30s cap). */
+export type SyncBacklog = "off" | "strict" | number;
+
 export interface AdvisorConfig {
 	name: string;
 	slug: string;
 	enabled: boolean;
 	model?: string;
+	/** Models to try, in order, when the primary fails. */
+	fallbacks: string[];
 	tools: string[];
 	reviewMode: "turn" | "agent-end";
 	reviewInterval: number;
 	includeReasoning: boolean;
 	instructions: string;
 	maxNotesPerUpdate: number;
+	/** Undefined inherits the roster's top-level policy. */
+	syncBacklog?: SyncBacklog;
 }
 
 export interface Roster {
 	advisors: AdvisorConfig[];
 	sharedInstructions: string;
 	watchdog: string;
+	syncBacklog: SyncBacklog;
 	file?: string;
 	/** Top-level `enabled:`; a roster file generally means "on" unless it says otherwise. */
 	enabledFromFile: boolean;
@@ -68,6 +76,12 @@ async function candidates(cwd: string, agentDir: string, names: string[]): Promi
 
 const MODES = new Set(["turn", "agent-end"]);
 
+function parseBacklog(value: unknown): SyncBacklog | undefined {
+	if (value === "off" || value === "strict") return value;
+	if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) return value;
+	return undefined;
+}
+
 function validate(raw: unknown, topNotes: number): AdvisorConfig[] {
 	const doc = raw as { advisors?: unknown } | undefined;
 	if (!doc || typeof doc !== "object" || !Array.isArray(doc.advisors)) return [];
@@ -85,12 +99,14 @@ function validate(raw: unknown, topNotes: number): AdvisorConfig[] {
 			slug: slugify(name),
 			enabled: e.enabled !== false,
 			model: typeof e.model === "string" && e.model.trim() ? e.model.trim() : undefined,
+			fallbacks: Array.isArray(e.fallbacks) ? e.fallbacks.filter((f): f is string => typeof f === "string" && f.trim().length > 0).map(f => f.trim()) : [],
 			tools: tools.length ? tools : [],
 			reviewMode: mode,
 			reviewInterval: interval,
 			includeReasoning: e.includeReasoning !== false,
 			instructions: typeof e.instructions === "string" ? e.instructions.trim() : "",
 			maxNotesPerUpdate: Number.isFinite(budget) ? budget : DEFAULT_NOTES,
+			syncBacklog: parseBacklog(e.syncBacklog),
 		});
 		// Unknown keys are ignored rather than failing the whole roster.
 	}
@@ -103,6 +119,7 @@ export async function loadRoster(cwd: string, agentDir: string): Promise<Roster>
 	const blocks: string[] = [];
 	let file: string | undefined;
 	let enabledFromFile = true;
+	let syncBacklog: SyncBacklog = "off";
 
 	for (const candidate of await candidates(cwd, agentDir, ["WATCHDOG.yml", "WATCHDOG.yaml"])) {
 		const body = await readIfFile(candidate);
@@ -112,6 +129,7 @@ export async function loadRoster(cwd: string, agentDir: string): Promise<Roster>
 			if (!doc || typeof doc !== "object") continue;
 			file ??= candidate;
 			if (doc.enabled === false) enabledFromFile = false;
+			syncBacklog = parseBacklog(doc.syncBacklog) ?? syncBacklog;
 			if (typeof doc.instructions === "string") sharedInstructions += `${sharedInstructions ? "\n\n" : ""}${doc.instructions.trim()}`;
 			const budget = typeof doc.maxNotesPerUpdate === "number" ? doc.maxNotesPerUpdate : DEFAULT_NOTES;
 			for (const advisor of validate(doc, budget)) {
@@ -130,10 +148,10 @@ export async function loadRoster(cwd: string, agentDir: string): Promise<Roster>
 	}
 
 	if (advisors.length === 0) {
-		advisors = [{ name: "Advisor", slug: "advisor", enabled: true, tools: DEFAULT_TOOLS,
+		advisors = [{ name: "Advisor", slug: "advisor", enabled: true, fallbacks: [], tools: DEFAULT_TOOLS,
 			reviewMode: "turn", reviewInterval: 1, includeReasoning: true, instructions: "", maxNotesPerUpdate: DEFAULT_NOTES }];
 	}
-	return { advisors, sharedInstructions, watchdog: blocks.join("\n\n"), file, enabledFromFile };
+	return { advisors, sharedInstructions, watchdog: blocks.join("\n\n"), syncBacklog, file, enabledFromFile };
 }
 
 /** Resolve `provider/model[:effort]` against the models Pi reports as available. */
