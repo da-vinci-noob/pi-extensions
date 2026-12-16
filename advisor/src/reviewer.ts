@@ -3,7 +3,9 @@ import {
 	createAgentSession, DefaultResourceLoader, getAgentDir, SessionManager,
 	type AgentSession, type ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
-import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import { appendFile, mkdir, readFile } from "node:fs/promises";
+import { dirname } from "node:path";
 import { Type } from "typebox";
 import type { AdvisorConfig } from "./config.ts";
 import { EmissionGuard, type Note, type Severity } from "./guard.ts";
@@ -21,11 +23,30 @@ export interface ReviewerCallbacks {
 	onNotes(notes: Note[]): void;
 	onActivity(active: boolean): void;
 	onFailure(message: string): void;
+	/** Append-only JSONL beside the owning session, or undefined when none is persisted. */
+	transcriptFile(): string | undefined;
+}
+
+/** Cumulative assistant-turn cost, restored from the advisor transcript on resume. */
+function transcriptCost(file: string | undefined): number {
+	if (!file) return 0;
+	let total = 0;
+	try {
+		for (const line of readFileSync(file, "utf8").split("\n")) {
+			if (!line.trim()) continue;
+			const entry = JSON.parse(line) as { type?: string; message?: { role?: string; usage?: { cost?: { total?: number } } } };
+			if (entry.type === "message" && entry.message?.role === "assistant") total += entry.message.usage?.cost?.total ?? 0;
+		}
+	} catch {
+		// Missing or unreadable transcript: start from zero cost.
+	}
+	return total;
 }
 
 export class Reviewer {
 	#config: AdvisorConfig;
-	#model: Model<Api>;
+	#models: Model<Api>[];
+	#modelIndex = 0;
 	#callbacks: ReviewerCallbacks;
 	#providers: ProviderSnapshot[];
 	#guidance: string;
@@ -34,16 +55,20 @@ export class Reviewer {
 	#cursor = 0;
 	#busy = false;
 	#queue: string[] = [];
+	#backlog = 0;
+	#waiters: { below: number; resolve: () => void }[] = [];
 	#completed = 0;
 	#notes: Note[] = [];
+	#spent = 0;
 
-	constructor(config: AdvisorConfig, model: Model<Api>, callbacks: ReviewerCallbacks, providers: ProviderSnapshot[] = [], guidance = "") {
+	constructor(config: AdvisorConfig, models: readonly Model<Api>[], callbacks: ReviewerCallbacks, providers: ProviderSnapshot[] = [], guidance = "") {
 		this.#config = config;
-		this.#model = model;
+		this.#models = [...models];
 		this.#callbacks = callbacks;
 		this.#providers = providers;
 		this.#guidance = guidance;
 		this.#guard = new EmissionGuard(config.maxNotesPerUpdate);
+		this.#spent = transcriptCost(callbacks.transcriptFile());
 	}
 
 	get config(): AdvisorConfig {
@@ -52,6 +77,41 @@ export class Reviewer {
 
 	get busy(): boolean {
 		return this.#busy;
+	}
+
+	/** Deltas captured but not yet reviewed; an in-flight review still counts one batch. */
+	get backlog(): number {
+		return this.#backlog;
+	}
+
+	/** Resolve once the backlog falls below `threshold`, or when aborted. */
+	waitForBacklog(threshold: number, signal?: AbortSignal): Promise<void> {
+		if (this.#backlog < threshold) return Promise.resolve();
+		return new Promise(resolve => {
+			let settled = false;
+			const finish = () => {
+				if (settled) return;
+				settled = true;
+				signal?.removeEventListener("abort", onAbort);
+				resolve();
+			};
+			const onAbort = () => {
+				this.#waiters = this.#waiters.filter(w => w !== waiter);
+				finish();
+			};
+			const waiter = { below: threshold, resolve: finish };
+			this.#waiters.push(waiter);
+			signal?.addEventListener("abort", onAbort, { once: true });
+		});
+	}
+
+	#release(force = false) {
+		const remaining: { below: number; resolve: () => void }[] = [];
+		for (const waiter of this.#waiters) {
+			if (force || this.#backlog < waiter.below) waiter.resolve();
+			else remaining.push(waiter);
+		}
+		this.#waiters = remaining;
 	}
 
 	get cursor(): number {
@@ -97,7 +157,7 @@ export class Reviewer {
 		const requested = this.#config.model?.split(":")[1];
 		const thinkingLevel = requested && EFFORTS.has(requested) ? (requested as "low") : undefined;
 		const created = await createAgentSession({
-			cwd: process.cwd(), agentDir: getAgentDir(), model: this.#model,
+			cwd: process.cwd(), agentDir: getAgentDir(), model: this.#models[this.#modelIndex],
 			...(thinkingLevel ? { thinkingLevel } : {}),
 			tools: [...this.#config.tools, "advise"], noTools: "all",
 			customTools: [advise], resourceLoader: loader, sessionManager: SessionManager.inMemory(),
@@ -109,6 +169,7 @@ export class Reviewer {
 	/** Queue a delta; deltas that arrive while reviewing are coalesced. */
 	enqueue(delta: string) {
 		if (!delta.trim()) return;
+		this.#backlog++;
 		this.#queue.push(delta);
 		void this.#drain();
 	}
@@ -119,8 +180,10 @@ export class Reviewer {
 		this.#callbacks.onActivity(true);
 		try {
 			while (this.#queue.length) {
-				const batch = this.#queue.splice(0).join("\n\n");
-				await this.#review(batch);
+				const queued = this.#queue.splice(0);
+				await this.#review(queued.join("\n\n"));
+				this.#backlog = Math.max(0, this.#backlog - queued.length);
+				this.#release();
 			}
 		} finally {
 			this.#busy = false;
@@ -133,9 +196,21 @@ export class Reviewer {
 		this.#guard.beginUpdate();
 		const final = this.#config.reviewMode === "agent-end";
 		const prompt = `${final ? "[final boundary]" : "[in progress — more steps follow]"}\nUp to ${this.#config.maxNotesPerUpdate} non-blockers this update; blocker is exempt. Stay silent when the agent is on track.\n\n${delta}`;
-		for (let attempt = 0; attempt < 2; attempt++) {
+		// Two attempts on the primary, then one per fallback. A fallback stays active
+		// until reset, so a broken primary is not re-tried on every boundary.
+		const first = this.#modelIndex;
+		const plan = first === 0
+			? [0, 0, ...this.#models.slice(1).map((_, i) => i + 1)]
+			: [first, ...this.#models.slice(first + 1).map((_, i) => first + 1 + i)];
+		let failure = "Reviewer model returned an error";
+		for (const index of plan) {
+			if (index !== this.#modelIndex) {
+				await this.dispose();
+				this.#modelIndex = index;
+			}
 			try {
 				const session = await this.#build();
+				const before = session.messages.length;
 				const timeout = AbortSignal.timeout(REVIEW_TIMEOUT_MS);
 				await Promise.race([
 					session.prompt(prompt),
@@ -146,17 +221,31 @@ export class Reviewer {
 				if (reply?.role === "assistant" && reply.stopReason === "error") {
 					throw new Error(reply.errorMessage || "Reviewer model returned an error");
 				}
+				await this.#record(session.messages.slice(before));
 				if (this.#notes.length) this.#callbacks.onNotes(this.#notes);
 				this.#completed++;
 				return;
 			} catch (error) {
-				if (attempt === 0) {
-					await this.dispose();
-					continue;
-				}
-				const detail = error instanceof Error ? error.message : String(error);
-				this.#callbacks.onFailure(detail.slice(0, 200));
+				await this.dispose();
+				failure = error instanceof Error ? error.message : String(error);
 			}
+		}
+		this.#callbacks.onFailure(failure.slice(0, 200));
+		this.#release(true);
+	}
+
+	/** Persist finalized reviewer messages and add their cost to the cumulative ledger. */
+	async #record(messages: readonly { role?: string; usage?: { cost?: { total?: number } } }[]): Promise<void> {
+		for (const message of messages) {
+			if (message.role === "assistant") this.#spent += message.usage?.cost?.total ?? 0;
+		}
+		const file = this.#callbacks.transcriptFile();
+		if (!file || messages.length === 0) return;
+		try {
+			await mkdir(dirname(file), { recursive: true });
+			await appendFile(file, messages.map(message => JSON.stringify({ type: "message", message })).join("\n") + "\n");
+		} catch {
+			// Observability only: a failed transcript write never drops a review.
 		}
 	}
 
@@ -165,11 +254,20 @@ export class Reviewer {
 		this.#session = undefined;
 	}
 
+	/** Stop for good: release catch-up waiters before disposing. */
+	async close() {
+		this.#release(true);
+		await this.dispose();
+	}
+
 	/** Drop the reviewer's memory and replay cursor after a transcript rewrite. */
 	async reset(newCursor: number) {
 		await this.dispose();
+		this.#modelIndex = 0;
 		this.#cursor = newCursor;
 		this.#queue.length = 0;
+		this.#backlog = 0;
+		this.#release(true);
 		this.#guard.reset();
 	}
 
@@ -180,9 +278,8 @@ export class Reviewer {
 	/** Compact usage for the footer, or undefined before the first review. */
 	usage(): { percent: number | null; cost: number } | undefined {
 		if (!this.#session) return undefined;
-		const stats = this.#session.getSessionStats();
 		const context = this.#session.getContextUsage();
-		return { percent: context?.percent ?? null, cost: stats.cost };
+		return { percent: context?.percent ?? null, cost: this.#spent };
 	}
 
 	dump(): string {
@@ -190,8 +287,9 @@ export class Reviewer {
 		const usage = this.#session?.getContextUsage();
 		const k = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : `${n}`);
 		const tokens = stats ? `${k(stats.tokens.total)} tok` : "no tokens yet";
-		const cost = stats && stats.cost > 0 ? `$${stats.cost.toFixed(4)}` : "$0";
+		const cost = this.#spent > 0 ? `$${this.#spent.toFixed(4)}` : "$0";
 		const context = usage?.percent != null ? `${usage.percent.toFixed(1)}% of ${k(usage.contextWindow)}` : "context unknown";
-		return `${this.#config.name} (${this.#config.model ?? "default"}, ${this.#config.reviewMode}, interval ${this.#config.reviewInterval}, tools ${this.#config.tools.join(",") || "none"}, reviews ${this.#completed}${this.#busy ? ", reviewing" : ""}) · ${context} · ${tokens} · ${cost}`;
+		const model = this.#models[this.#modelIndex];
+		return `${this.#config.name} (${model.provider}/${model.id}, ${this.#config.reviewMode}, interval ${this.#config.reviewInterval}, tools ${this.#config.tools.join(",") || "none"}, reviews ${this.#completed}${this.#busy ? ", reviewing" : ""}) · ${context} · ${tokens} · ${cost}`;
 	}
 }

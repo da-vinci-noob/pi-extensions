@@ -23,7 +23,7 @@ def until(predicate, seconds=20):
 
 
 class Host:
-    def __init__(self, root, watchdog=None, flags=()):
+    def __init__(self, root, watchdog=None, flags=(), session=False):
         self.root = root
         agent = root / "agent"
         agent.mkdir(exist_ok=True)
@@ -33,7 +33,7 @@ class Host:
         self.rid = 0
         env = {"PATH": os.environ["PATH"], "HOME": str(root), "TMPDIR": str(root),
                "LANG": "en_US.UTF-8", "PI_CODING_AGENT_DIR": str(agent)}
-        argv = [PI, "--offline", "--no-extensions", "--no-session", "--mode", "rpc",
+        argv = [PI, "--offline", "--no-extensions", *([] if session else ["--no-session"]), "--mode", "rpc",
                 "-e", str(HERE / "fixture.ts"), "-e", str(HERE.parent / "index.ts"),
                 "--model", "advisor-fixture/executor"]
         argv += list(flags)
@@ -127,10 +127,10 @@ def status_wait(pi, fragment, seconds=40):
     raise AssertionError(f"status never reported {fragment!r}")
 
 
-def run(name, body, flags=(), roster=ROSTER):
+def run(name, body, flags=(), roster=ROSTER, session=False):
     with tempfile.TemporaryDirectory(prefix="pi-advisor-") as tmp:
         (Path(tmp) / "note.txt").write_text("fixture note\n")
-        host = Host(Path(tmp), roster, flags=flags)
+        host = Host(Path(tmp), roster, flags=flags, session=session)
         try:
             body(host)
         finally:
@@ -240,6 +240,58 @@ def off_without_roster_or_flag(pi):
     assert not pi.notes(), pi.notes()
 
 
+def sync_backlog_strict_waits(pi):
+    pi.command("on")
+    offset = len(pi.events)
+    assert pi.request("prompt", message="SCENARIO=LATE wait for the final review")["disposition"] == "started"
+    until(lambda: any(row["step"] == 2 for row in pi.calls("reviewer")))
+    time.sleep(0.5)
+    assert not any(e.get("type") == "agent_settled" for e in pi.events[offset:]), \
+        "the primary settled while a strict reviewer was still running"
+    (pi.root / "release-review").touch()
+    pi.event(lambda e: e["type"] == "agent_settled", offset, 30)
+    note = until(lambda: pi.notes() or None)[0]
+    assert 'severity="concern"' in note["content"], note
+
+
+def fallback_model_reviews(pi):
+    pi.command("on")
+    offset = len(pi.events)
+    pi.prompt("SCENARIO=FAILPRIMARY review with a fallback model")
+    note = until(lambda: pi.notes() or None)[0]
+    assert "Guard the queue" in note["content"], note
+    assert pi.calls("reviewer") and pi.calls("reviewer2"), "fallback model did not run"
+    assert not any(e.get("method") == "notify" and "review failed" in e.get("message", "")
+                   for e in pi.events[offset:]), "failure was reported despite a working fallback"
+
+
+def transcript_and_cost_are_recorded(pi):
+    pi.command("on")
+    pi.prompt("SCENARIO=NIT record the review")
+    until(lambda: pi.notes() or None)
+    files = list(pi.root.rglob("advisor/*.jsonl"))
+    assert len(files) == 1, files
+    rows = [json.loads(line) for line in files[0].read_text().splitlines() if line.strip()]
+    assert any(row["type"] == "message" and row["message"]["role"] == "assistant" for row in rows), rows
+    status = status_wait(pi, "reviews 1")
+    assert "$" in status, status
+
+
+STRICT_ROSTER = """syncBacklog: strict
+advisors:
+  - name: Fixture reviewer
+    model: advisor-fixture/reviewer
+    tools: [read]
+"""
+
+FALLBACK_ROSTER = """advisors:
+  - name: Fixture reviewer
+    model: advisor-fixture/reviewer
+    fallbacks: [advisor-fixture/reviewer2]
+    tools: [read]
+"""
+
+
 if __name__ == "__main__":
     for name, body, options in [
         ("concern steers + reviewer tools", concern_steers_and_uses_tools, {}),
@@ -252,5 +304,8 @@ if __name__ == "__main__":
          {"flags": ["--advisor=advisor-fixture/reviewer2"]}),
         ("WATCHDOG.yml alone arms", roster_alone_arms, {}),
         ("no roster or flag stays off", off_without_roster_or_flag, {"roster": None}),
+        ("syncBacklog strict holds the primary", sync_backlog_strict_waits, {"roster": STRICT_ROSTER}),
+        ("fallback model reviews", fallback_model_reviews, {"roster": FALLBACK_ROSTER}),
+        ("transcript and cost recorded", transcript_and_cost_are_recorded, {"roster": ROSTER, "session": True}),
     ]:
         run(name, body, **options)

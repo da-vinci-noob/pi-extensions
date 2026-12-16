@@ -7,6 +7,7 @@ import { formatBatch, rank, renderDelta, type Note } from "./src/guard.ts";
 import { Reviewer, type ProviderSnapshot } from "./src/reviewer.ts";
 import { pickAdvisorModel } from "./src/model-picker.ts";
 import { renderAdvisorNote } from "./src/render-note.ts";
+import { join } from "node:path";
 
 // Codepoints, not literals: private-use glyphs are easy to lose in an editor.
 const EYES = process.env.PI_STATUS_ICONS === "unicode"
@@ -88,10 +89,19 @@ export default function advisor(pi: ExtensionAPI) {
 		}
 	}
 
-	function makeReviewers(ctx: ExtensionContext, modelFor: (advisor: string) => Model<Api> | undefined) {
+	/** Per-advisor transcript beside the persisted session, inside a subdirectory Pi's session scan ignores. */
+	function transcriptFile(slug: string): string | undefined {
+		const manager = activeCtx?.sessionManager;
+		if (!manager || manager.getSessionFile() === undefined) return undefined;
+		const dir = manager.getSessionDir();
+		if (!dir) return undefined;
+		return join(dir, "advisor", `${manager.getSessionId()}${slug === "advisor" ? "" : `.${slug}`}.jsonl`);
+	}
+
+	function makeReviewers(ctx: ExtensionContext, modelsFor: (advisor: string) => Model<Api>[]) {
 		reviewers = (roster?.advisors ?? []).filter(a => a.enabled).flatMap(config => {
-			const model = modelFor(config.slug);
-			if (!model) {
+			const models = modelsFor(config.slug);
+			if (models.length === 0) {
 				ctx.ui.notify(`Advisor "${config.name}" has no available model; it stays inactive.`, "warning");
 				return [];
 			}
@@ -99,7 +109,7 @@ export default function advisor(pi: ExtensionAPI) {
 				const config = ctx.modelRegistry.getRegisteredProviderConfig(id);
 				return config ? [{ id, config }] : [];
 			});
-			return [new Reviewer(config, model, {
+			return [new Reviewer(config, models, {
 				onNotes: incoming => {
 					if (!shuttingDown) notes(config.name, incoming);
 				},
@@ -109,6 +119,7 @@ export default function advisor(pi: ExtensionAPI) {
 				onFailure: message => {
 					if (!shuttingDown) ctx.ui.notify(`Advisor "${config.name}" review failed: ${message}`, "warning");
 				},
+				transcriptFile: () => transcriptFile(config.slug),
 			}, providers, [roster?.sharedInstructions, roster?.watchdog].filter(Boolean).join("\n\n"))];
 		});
 		// Seed to the current message count so enabling mid-session does not replay history.
@@ -118,6 +129,7 @@ export default function advisor(pi: ExtensionAPI) {
 
 	async function enable(ctx: ExtensionContext, ref?: string, auto = false) {
 		if (shuttingDown || ctx.mode === "print" || ctx.mode === "json") return;
+		activeCtx = ctx;
 		roster = await loadRoster(ctx.cwd, getAgentDir());
 		if (shuttingDown) return;
 		const available = ctx.modelRegistry.getAvailable();
@@ -139,10 +151,17 @@ export default function advisor(pi: ExtensionAPI) {
 			if (shuttingDown || !picked) return;
 			overrideModel = resolveModel(picked, available, undefined);
 		}
+		for (const old of reviewers) await old.close();
 		makeReviewers(ctx, slug => {
 			const config = roster?.advisors.find(a => a.slug === slug);
+			const models: Model<Api>[] = [];
+			const push = (model: Model<Api> | undefined) => {
+				if (model && !models.some(existing => existing.provider === model.provider && existing.id === model.id)) models.push(model);
+			};
 			// An explicit ref (/advisor on <model>, --advisor=<model>) overrides the roster's model.
-			return overrideModel ?? resolveModel(config?.model, available, overrideModel);
+			push(overrideModel ?? resolveModel(config?.model, available, undefined));
+			for (const ref of config?.fallbacks ?? []) push(resolveModel(ref, available, undefined));
+			return models;
 		});
 		if (!reviewers.length) {
 			ctx.ui.notify("Advisor found no usable reviewer model.", "error");
@@ -162,16 +181,17 @@ export default function advisor(pi: ExtensionAPI) {
 		enabled = false;
 		immuneFrom = undefined;
 		held.length = 0;
-		for (const reviewer of reviewers) await reviewer.dispose();
+		for (const reviewer of reviewers) await reviewer.close();
 		reviewers = [];
 		if (shuttingDown) return;
 		setEye(ctx);
 		ctx.ui.notify("Advisor is off for this session.", "info");
 	}
 
-	/** Feed one boundary to the eligible reviewers. */
-	function observe(ctx: ExtensionContext, messages: AgentMessage[], mode: "turn" | "agent-end") {
-		if (!enabled) return;
+	/** Feed one boundary to the eligible reviewers; returns the ones that queued a review. */
+	function observe(ctx: ExtensionContext, messages: AgentMessage[], mode: "turn" | "agent-end"): Reviewer[] {
+		const scheduled: Reviewer[] = [];
+		if (!enabled) return scheduled;
 		turns++;
 		const skipReview = advisorWoke;
 		advisorWoke = false;
@@ -190,7 +210,28 @@ export default function advisor(pi: ExtensionAPI) {
 			}
 			skipped.set(config.slug, 0);
 			reviewer.enqueue(delta);
+			scheduled.push(reviewer);
 		}
+		return scheduled;
+	}
+
+	/** Hold the primary boundary until scheduled reviewers catch up, per each reviewer's policy. */
+	async function waitBacklog(ctx: ExtensionContext, scheduled: Reviewer[]): Promise<void> {
+		const waits = scheduled.flatMap(reviewer => {
+			const policy = reviewer.config.syncBacklog ?? roster?.syncBacklog ?? "off";
+			if (policy === "off") return [];
+			const wait = reviewer.waitForBacklog(policy === "strict" ? 1 : policy, ctx.signal);
+			if (policy === "strict") return [wait];
+			return [new Promise<void>(resolve => {
+				const timer = setTimeout(resolve, 30_000);
+				timer.unref?.();
+				void wait.then(() => {
+					clearTimeout(timer);
+					resolve();
+				});
+			})];
+		});
+		if (waits.length) await Promise.all(waits);
 	}
 
 	pi.registerFlag("advisor", {
@@ -264,17 +305,19 @@ export default function advisor(pi: ExtensionAPI) {
 		},
 	});
 
-	pi.on("turn_end", (event, ctx) => {
+	pi.on("turn_end", async (event, ctx) => {
 		activeCtx = ctx;
 		settling = false;
-		observe(ctx, event.context.contextMessages, "turn");
+		const scheduled = observe(ctx, event.context.contextMessages, "turn");
+		await waitBacklog(ctx, scheduled);
 		void flush(ctx);
 		setEye(ctx);
 	});
 	pi.on("agent_before_settle", async (event, ctx) => {
 		activeCtx = ctx;
 		settling = true;
-		observe(ctx, event.context.contextMessages, "agent-end");
+		const scheduled = observe(ctx, event.context.contextMessages, "agent-end");
+		await waitBacklog(ctx, scheduled);
 		await flush(ctx);
 	});
 	pi.on("agent_settled", (event, ctx) => {
@@ -299,7 +342,7 @@ export default function advisor(pi: ExtensionAPI) {
 		activeCtx = undefined;
 		held.length = 0;
 		enabled = false;
-		for (const reviewer of reviewers) await reviewer.dispose();
+		for (const reviewer of reviewers) await reviewer.close();
 		reviewers = [];
 	});
 }
