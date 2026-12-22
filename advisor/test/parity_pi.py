@@ -232,6 +232,15 @@ def roster_alone_arms(pi):
     assert until(lambda: pi.notes() or None), "roster did not review the first prompt"
 
 
+def roster_rearms_after_new_session(pi):
+    # /new replaces the runtime; the roster alone must still arm the new session.
+    status_wait(pi, "reviews ")
+    assert not pi.request("new_session")["cancelled"]
+    status_wait(pi, "reviews ")
+    pi.prompt("SCENARIO=NIT reviewed after /new")
+    assert until(lambda: pi.notes() or None), "roster did not re-arm in the new session"
+
+
 def off_without_roster_or_flag(pi):
     # Negative control: neither opt-in present, so nothing may review or arm.
     status_wait(pi, "Advisor is off")
@@ -303,6 +312,7 @@ if __name__ == "__main__":
         ("--advisor=<model> arms at startup", flag_arms_at_startup,
          {"flags": ["--advisor=advisor-fixture/reviewer2"]}),
         ("WATCHDOG.yml alone arms", roster_alone_arms, {}),
+        ("WATCHDOG.yml re-arms after /new", roster_rearms_after_new_session, {}),
         ("no roster or flag stays off", off_without_roster_or_flag, {"roster": None}),
         ("syncBacklog strict holds the primary", sync_backlog_strict_waits, {"roster": STRICT_ROSTER}),
         ("fallback model reviews", fallback_model_reviews, {"roster": FALLBACK_ROSTER}),

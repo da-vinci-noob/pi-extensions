@@ -253,8 +253,7 @@ export default function advisor(pi: ExtensionAPI) {
 		if (!shuttingDown) ctx.ui.notify("Advisor config was found, but no models were available to run it.", "warning");
 	}
 
-	pi.on("session_start", async (event, ctx) => {
-		if (event.reason !== "startup" && event.reason !== "reload") return;
+	pi.on("session_start", async (_event, ctx) => {
 		const ref = pi.getFlag("advisor");
 		// String flag: bare --advisor is a CLI error, --advisor= auto-picks a model.
 		if (typeof ref === "string") await enable(ctx, ref || undefined, true);
